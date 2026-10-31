@@ -1,0 +1,10 @@
+{
+  "min_duration_seconds": 5,
+  "max_duration_seconds": 90,
+  "required_width": 1080,
+  "required_height": 1920,
+  "max_integrated_loudness_lufs": -14,
+  "min_integrated_loudness_lufs": -20,
+  "cut_diff_threshold": 20,
+  "max_flash_frames": 2
+}

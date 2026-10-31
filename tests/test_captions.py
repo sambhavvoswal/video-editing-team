@@ -4,35 +4,48 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent / "scripts"))
 
-from captions import _srt_timestamp, segments_to_srt  # noqa: E402
+from captions import _srt_timestamp, segment_cues, segments_to_srt, word_cues  # noqa: E402
+from edl import Clip, Edl  # noqa: E402
 
 
-class TestSrtTimestamp(unittest.TestCase):
-    def test_zero(self):
+class TestSrt(unittest.TestCase):
+    def test_timestamps(self):
         self.assertEqual(_srt_timestamp(0), "00:00:00,000")
-
-    def test_hours_minutes_seconds_millis(self):
         self.assertEqual(_srt_timestamp(3661.234), "01:01:01,234")
-
-    def test_rounds_to_nearest_millisecond(self):
         self.assertEqual(_srt_timestamp(1.0007), "00:00:01,001")
 
-
-class TestSegmentsToSrt(unittest.TestCase):
     def test_single_segment(self):
-        srt = segments_to_srt([{"start": 0.0, "end": 1.5, "text": "hello"}])
         self.assertEqual(
-            srt,
+            segments_to_srt([{"start": 0.0, "end": 1.5, "text": "hello"}]),
             "1\n00:00:00,000 --> 00:00:01,500\nhello\n",
         )
 
-    def test_numbers_segments_in_order(self):
-        srt = segments_to_srt([
-            {"start": 0.0, "end": 1.0, "text": "a"},
-            {"start": 1.0, "end": 2.0, "text": "b"},
-        ])
-        self.assertIn("1\n00:00:00,000", srt)
-        self.assertIn("2\n00:00:01,000", srt)
+
+class TestCuesFollowTheCut(unittest.TestCase):
+    def setUp(self):
+        # Keep 0-2s and 5-7s of the source; 2-5s (a retake) is cut.
+        self.edl = Edl(clips=[Clip("a.mp4", 0, 2), Clip("a.mp4", 5, 7)])
+        self.transcript = {"files": [{
+            "source": "a.mp4",
+            "segments": [{"start": 0.2, "end": 1.8, "text": "first"},
+                         {"start": 2.5, "end": 4.5, "text": "retake"},
+                         {"start": 5.2, "end": 6.8, "text": "second"}],
+            "words": [{"start": 0.2, "end": 0.5, "word": "one"}, {"start": 0.55, "end": 0.9, "word": "two"},
+                      {"start": 0.95, "end": 1.2, "word": "three"}, {"start": 1.25, "end": 1.6, "word": "four"},
+                      {"start": 3.0, "end": 3.3, "word": "cut"},
+                      {"start": 5.2, "end": 5.5, "word": "five"}],
+        }]}
+
+    def test_segment_cues_are_on_cut_timeline(self):
+        cues = segment_cues(self.transcript, self.edl)
+        self.assertEqual([c["text"] for c in cues], ["first", "second"])
+        self.assertAlmostEqual(cues[1]["start"], 2.2)
+        self.assertAlmostEqual(cues[1]["end"], 3.8)
+
+    def test_word_cues_group_and_skip_cut_words(self):
+        cues = word_cues(self.transcript, self.edl, max_words=3)
+        self.assertEqual([c["text"] for c in cues], ["one two three", "four", "five"])
+        self.assertAlmostEqual(cues[2]["start"], 2.2)
 
 
 if __name__ == "__main__":

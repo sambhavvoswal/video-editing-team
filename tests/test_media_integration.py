@@ -1,0 +1,124 @@
+"""End-to-end checks against real ffmpeg on generated test media. Skipped without ffmpeg."""
+import json
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).parent.parent / "scripts"))
+
+HAS_FFMPEG = shutil.which("ffmpeg") and shutil.which("ffprobe")
+
+if HAS_FFMPEG:
+    from assemble import assemble
+    from captions import burn_in
+    from color_audio import preview
+    from composite import composite
+    from edl import Clip, Edl, save_edl
+    from media import duration, run
+    from qa import check
+    from scene_stats import find_flash_frames, frame_cuts
+    from silence import detect
+    from watch import contact_sheets
+
+W, H, FPS = 320, 240, 30
+
+
+def gray_frame(path: Path, t: float) -> bytes:
+    return subprocess.run(
+        ["ffmpeg", "-v", "error", "-ss", str(t), "-i", str(path), "-frames:v", "1",
+         "-vf", "scale=32:24", "-f", "rawvideo", "-pix_fmt", "gray", "-"],
+        capture_output=True, check=True,
+    ).stdout
+
+
+def mean_abs_diff(a: bytes, b: bytes) -> float:
+    return sum(abs(x - y) for x, y in zip(a, b)) / len(a)
+
+
+@unittest.skipUnless(HAS_FFMPEG, "ffmpeg not installed")
+class TestMediaPipeline(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.TemporaryDirectory()
+        cls.dir = Path(cls.tmp.name)
+        # 6s talking-head stand-in: 1s tone, 1s silence, repeating.
+        cls.source = cls.dir / "source.mp4"
+        run(["-f", "lavfi", "-i", f"testsrc2=s={W}x{H}:r={FPS}:d=6",
+             "-f", "lavfi", "-i", "aevalsrc='if(lt(mod(t,2),1),0.5*sin(2*PI*440*t),0)':s=48000:d=6",
+             "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", "-shortest", str(cls.source)])
+        cls.plate = cls.dir / "plate.mp4"
+        run(["-f", "lavfi", "-i", f"color=c=red:s=200x150:r={FPS}:d=2", "-c:v", "libx264", "-pix_fmt", "yuv420p", str(cls.plate)])
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.tmp.cleanup()
+
+    def test_silence_detection_finds_speech_bursts(self):
+        spans = detect(str(self.source))["speech"]
+        self.assertEqual(len(spans), 3)
+        for (start, end), expected in zip(spans, [0, 2, 4]):
+            self.assertAlmostEqual(start, expected, delta=0.1)
+            self.assertAlmostEqual(end, expected + 1, delta=0.1)
+
+    def test_assemble_is_frame_accurate_and_handles_silent_sources(self):
+        silent = self.dir / "silent.mp4"
+        run(["-f", "lavfi", "-i", f"testsrc=s=640x360:r=25:d=2", "-c:v", "libx264", "-pix_fmt", "yuv420p", str(silent)])
+        edl = Edl([Clip(str(self.source), 0.5, 1.5), Clip(str(silent), 0.0, 1.0), Clip(str(self.source), 2.0, 3.0)],
+                  fps=FPS, width=W, height=H)
+        edl_path, out = self.dir / "edl.json", self.dir / "cut.mp4"
+        save_edl(edl, edl_path)
+        assemble(str(edl_path), str(out))
+        self.assertAlmostEqual(duration(str(out)), 3.0, delta=2 / FPS + 0.03)
+
+    def test_composite_shows_plate_only_in_its_window(self):
+        edl = Edl([Clip(str(self.source), 0, 6)], fps=FPS, width=W, height=H)
+        out = self.dir / "composited.mp4"
+        composite(str(self.source), edl, [{"file": str(self.plate), "start": 2.0, "end": 4.0, "layout": "pip",
+                                          "position": "center"}], str(out))
+        self.assertAlmostEqual(duration(str(out)), 6.0, delta=0.1)
+        self.assertLess(mean_abs_diff(gray_frame(self.source, 1.0), gray_frame(out, 1.0)), 4)
+        self.assertGreater(mean_abs_diff(gray_frame(self.source, 3.0), gray_frame(out, 3.0)), 8)
+        self.assertLess(mean_abs_diff(gray_frame(self.source, 5.0), gray_frame(out, 5.0)), 4)
+
+    def test_flash_frame_is_detected(self):
+        flashy = self.dir / "flash.mp4"
+        run(["-f", "lavfi", "-i", f"color=c=red:s={W}x{H}:r={FPS}:d=1",
+             "-f", "lavfi", "-i", f"color=c=blue:s={W}x{H}:r={FPS}:d={1 / FPS}",
+             "-f", "lavfi", "-i", f"color=c=green:s={W}x{H}:r={FPS}:d=1",
+             "-filter_complex", "[0:v][1:v][2:v]concat=n=3:v=1:a=0[v]", "-map", "[v]",
+             "-c:v", "libx264", "-pix_fmt", "yuv420p", str(flashy)])
+        flashes = find_flash_frames(frame_cuts(str(flashy)), FPS)
+        self.assertEqual(len(flashes), 1)
+        self.assertAlmostEqual(flashes[0], 1.0, delta=0.05)
+
+    def test_qa_report(self):
+        spec = {"min_duration_seconds": 1, "max_duration_seconds": 10, "required_width": W, "required_height": H,
+                "min_integrated_loudness_lufs": -40, "max_integrated_loudness_lufs": 0,
+                "cut_diff_threshold": 20, "max_flash_frames": 2}
+        report = check(str(self.source), spec)
+        self.assertTrue(report["checks"]["resolution_ok"])
+        self.assertTrue(report["checks"]["duration_ok"])
+        self.assertIsInstance(report["integrated_loudness_lufs"], float)
+
+    def test_watch_writes_sheets_including_partial_last_sheet(self):
+        index = contact_sheets(str(self.source), str(self.dir / "watch"), fps=2, cols=4, rows=2, width=160, grid=True)
+        self.assertEqual(index["frames"], 12)
+        self.assertEqual(len(index["sheets"]), 2)
+
+    def test_color_preview_and_caption_burn_in(self):
+        still = self.dir / "preview.png"
+        preview(str(self.source), str(still))
+        self.assertTrue(still.stat().st_size > 0)
+
+        srt = self.dir / "c.srt"
+        srt.write_text("1\n00:00:00,500 --> 00:00:01,500\nhello\n")
+        captioned = self.dir / "captioned.mp4"
+        burn_in(str(self.source), str(srt), str(captioned))
+        self.assertAlmostEqual(duration(str(captioned)), 6.0, delta=0.1)
+
+
+if __name__ == "__main__":
+    unittest.main()

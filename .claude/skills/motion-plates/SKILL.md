@@ -1,0 +1,42 @@
+---
+name: motion-plates
+description: Builds each storyboard graphic as a self-contained 3-8 second motion plate with HyperFrames or Remotion, then lists them in project/plates.json anchored to their words. Use after the storyboard and take-geometry are approved.
+---
+
+# motion-plates
+
+A motion plate is a finished, already-animated clip that drops onto the
+timeline over the talking head. Plates never edit the cut; `composite` places
+them.
+
+## Framework
+
+Use whichever the user has installed:
+- **HyperFrames (HeyGen)**: a Claude Code plugin (Manage plugins, then
+  Discover, then search "hyperframes"). It comes with a catalog of ready-made
+  captions, charts and text effects.
+- **Remotion**: React-based (`npx create-video@latest`). Remotion Studio
+  gives a browser preview with a timeline.
+
+## Build
+
+1. One composition per storyboard row, sized and timed for its layout
+   (e.g. 730 px wide for a 1080p `pip`), at the A-cut's frame rate, using
+   the style doc's palette, fonts and elements. Use real product UI and
+   screenshots from the user when the brief has them.
+2. Before rendering, render one still per plate into a contact sheet and get
+   the user's OK. Fix layout, copy and color at this stage.
+3. Render each plate with transparency so the speaker shows through:
+   ProRes 4444 `.mov` (`-c:v prores_ks -profile:v 4444 -pix_fmt yuva444p10le`
+   when converting a PNG sequence with ffmpeg). Save to `plates/`.
+4. Write `project/plates.json`, with timing taken from the anchor word's
+   *source* timestamp in the transcript, not a timeline position:
+   ```json
+   {"plates": [{"file": "plates/03_inbox.mov", "layout": "pip", "position": "top-right",
+                "anchor": {"source": "footage/take1.mp4", "time": 14.82, "word": "nightmare"},
+                "lead": 0.1, "duration": 3.5}]}
+   ```
+   Re-cutting later moves the plate with its word automatically.
+
+Keep animation tied to speech: entrances land on the anchor word, and
+emphasis words get a beat (a zoom, highlight or scale pop).

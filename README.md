@@ -1,55 +1,50 @@
 # video-edit-team
 
-A video-editing "team" built from Claude Skills, each one a specialist role that
-hands its output to the next. The team is orchestrated inside Claude Code (or
-any Claude Agent SDK runner) via `.claude/skills/`, and does the actual media
-work through external connectors and frameworks: `ffmpeg`/`ffprobe` for
-encoding and inspection, a transcription API (OpenAI Whisper by default) for
-speech-to-text, and plain JSON for the edit decision list (EDL) that passes
-state between roles.
+A video-editing team built from Claude Skills. Each skill is one specialist
+role; a `director` skill runs them in order and stops at review checkpoints.
+The media work happens in external tools: `ffmpeg`/`ffprobe` for cutting,
+compositing, analysis and rendering; OpenAI transcription for word-timed
+transcripts; and HyperFrames or Remotion for motion graphics.
+
+The workflow is distilled from five creators' videos on editing with Claude.
+[REFERENCES.md](REFERENCES.md) shows which idea came from whom, with
+timestamps, and where it lives in this repo.
+
+## How it works
+
+Claude can't watch video, so it sees through **contact sheets** of sampled
+frames (`watch`) plus a **word-timed transcript** and **loudness**. The edit is
+built as two parts that come together at the end:
+
+```
+footage ─► ingest ─► a-cut ──────────────────────────────┐
+              │        (best takes, handles, frame-accurate)│
+              └► style-learner ─► story-editor ─► take-geometry ─► motion-plates
+                 (styles/*.md)    (storyboard)    (keep off face)  (HyperFrames/Remotion)
+                                                                    │
+            qa-reviewer ◄─ color-audio ◄─ caption-editor ◄─ composite ◄┘
+```
+
+Graphics are anchored to the **spoken word** (its source timestamp), not to a
+timeline position, so re-cutting and re-running `composite` moves every
+graphic with its word.
 
 ## The team
 
-Each skill below lives in `.claude/skills/<name>/SKILL.md` and is invoked as
-`/`-command inside Claude Code, or loaded by name through the Agent SDK.
-
-| Skill | Role | Reads | Writes |
-|---|---|---|---|
-| `ingest` | Logs raw footage: probes every file with `ffprobe`, transcribes audio | `footage/*.mp4` | `project/metadata.json`, `project/transcript.json` |
-| `story-editor` | Picks the clips/ranges that tell the story, from the transcript + a brief | `project/transcript.json` | `project/edl.json` |
-| `rough-cut` | Concatenates the EDL's clips into one timeline with `ffmpeg` | `project/edl.json` | `output/rough_cut.mp4` |
-| `caption-editor` | Generates an `.srt` from the transcript and burns it into the cut | `project/transcript.json`, `output/rough_cut.mp4` | `output/captioned.mp4` |
-| `color-audio` | Applies a basic color/level pass and loudness normalization | `output/captioned.mp4` | `output/final.mp4` |
-| `qa-reviewer` | Checks the final file against spec (duration, resolution, loudness) | `output/final.mp4` | `project/qa_report.json` |
-
-The handoff format between skills is the EDL (`project/edl.json`): a list of
-`{source, start, end}` clips, built up and annotated as it moves through the
-pipeline. See `config/example_edl.json` for the shape.
-
-## External connectors
-
-- **ffmpeg / ffprobe** — must be installed and on `PATH`. Everything that
-  touches a video file shells out to one of these.
-- **Transcription** — `scripts/transcribe.py` calls OpenAI's
-  `audio/transcriptions` endpoint. Set `OPENAI_API_KEY` (see `.env.example`).
-  Swap in another provider by replacing `transcribe_audio()`; the rest of the
-  pipeline only depends on the `transcript.json` shape it returns.
-- **Storage** — footage in/out is local (`footage/`, `output/`) by default.
-  To pull from or push to cloud storage, wire a sync step (e.g. `rclone`,
-  `aws s3 sync`) before `ingest` and after `qa-reviewer` — not included here
-  so the repo stays provider-agnostic.
-
-## Layout
-
-```
-.claude/skills/        Claude Skill definitions, one per team role
-scripts/                Python implementations the skills call into
-config/                 EDL schema/example, pipeline defaults
-project/                Working state for a given edit (metadata, transcript, EDL) — gitignored
-footage/                Raw input media — gitignored
-output/                 Rendered output media — gitignored
-tests/                  Unit tests for the non-media logic (EDL, SRT, QA thresholds)
-```
+| Skill | Role | Main output |
+|---|---|---|
+| `director` | Runs the pipeline, scopes the job, owns the checkpoints | `project/brief.md` |
+| `ingest` | Metadata, word-timed transcript, first look at frames | `project/metadata.json`, `project/transcript.json` |
+| `watch` | Contact sheets (optionally gridded) so Claude can see | `project/watch/<name>/sheet_*.png` |
+| `style-learner` | Learns a style from a reference video or images, proves it with test stills | `styles/<name>.md` |
+| `a-cut` | Silences, false starts, retakes out; best take per line; handles | `project/edl.json`, `project/takes.md`, `output/a_cut.mp4` |
+| `story-editor` | Line-by-line storyboard: anchor word, visual, layout | `project/storyboard.md` |
+| `take-geometry` | Where the face is, per segment, on a 4x4 grid | `project/safe_zones.json` |
+| `motion-plates` | 3–8 s transparent plates, previewed as stills first | `plates/*.mov`, `project/plates.json` |
+| `composite` | Places plates over the A-cut at their words | `output/composited.mp4` |
+| `caption-editor` | Captions retimed through the cut, sentence or word-by-word | `output/captioned.mp4` |
+| `color-audio` | Previewed restrained grade, -16 LUFS loudness | `output/final.mp4` |
+| `qa-reviewer` | Spec, flash frames, frame-by-frame visual review | `project/qa_report.json` |
 
 ## Setup
 
@@ -59,27 +54,48 @@ pip install -r requirements.txt
 cp .env.example .env   # fill in OPENAI_API_KEY
 ```
 
-Requires `ffmpeg` and `ffprobe` on `PATH` (`brew install ffmpeg` /
-`apt install ffmpeg`).
+You also need:
+- `ffmpeg`/`ffprobe` on `PATH` (`brew install ffmpeg` / `apt install ffmpeg`).
+- A motion-graphics framework: the HyperFrames plugin in Claude Code, or
+  Remotion (`npx create-video@latest`).
 
-## Running the pipeline by hand
+## Running it
+
+In Claude Code, put footage in `footage/` and ask for an edit; `director`
+takes it from there. To run steps by hand:
 
 ```bash
-python scripts/probe.py footage/*.mp4 > project/metadata.json
-python scripts/transcribe.py footage/*.mp4 > project/transcript.json
-# story-editor skill produces project/edl.json from the above
-python scripts/assemble.py project/edl.json output/rough_cut.mp4
-python scripts/captions.py project/transcript.json output/rough_cut.mp4 output/captioned.mp4
+python scripts/probe.py footage/take1.mp4 > project/metadata.json
+python scripts/transcribe.py footage/take1.mp4 > project/transcript.json
+python scripts/watch.py footage/take1.mp4 project/watch/raw --fps 1
+python scripts/takes.py project/transcript.json footage/take1.mp4 --loudness
+python scripts/assemble.py project/edl.json output/a_cut.mp4
+python scripts/watch.py output/a_cut.mp4 project/watch/geometry --grid
+# motion-plates: build plates/*.mov and project/plates.json with HyperFrames/Remotion
+python scripts/composite.py output/a_cut.mp4 project/edl.json project/plates.json output/composited.mp4
+python scripts/captions.py project/transcript.json project/edl.json output/composited.mp4 output/captioned.mp4 --words 3
+python scripts/color_audio.py output/captioned.mp4 project/grade_preview.png --preview
 python scripts/color_audio.py output/captioned.mp4 output/final.mp4
-python scripts/qa.py output/final.mp4 > project/qa_report.json
+python scripts/qa.py output/final.mp4 > project/qa_report.json   # config/qa_spec.reel.json for 1080x1920
 ```
 
-Inside Claude Code, the equivalent is running `/ingest`, `/story-editor`,
-`/rough-cut`, `/caption-editor`, `/color-audio`, `/qa-reviewer` in order,
-letting each skill call the matching script.
+## Layout
+
+```
+.claude/skills/   one SKILL.md per team role
+scripts/          the tools the skills call (edl, media, watch, silence, takes, assemble,
+                  scene_stats, composite, captions, color_audio, qa, probe, transcribe)
+config/           brief template, QA specs (16:9 and reel), example EDL
+styles/           learned style docs (+ _template.md)
+footage/ project/ plates/ output/   working media and state, gitignored
+tests/            unit tests + ffmpeg integration tests on generated media
+```
 
 ## Tests
 
 ```bash
 python -m unittest discover -s tests
 ```
+
+The integration tests generate their own media with ffmpeg and are skipped if
+ffmpeg isn't installed.

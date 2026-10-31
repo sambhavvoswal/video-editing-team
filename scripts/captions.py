@@ -1,10 +1,12 @@
-"""caption-editor: build an .srt from a transcript and burn it into the cut."""
+"""caption-editor: build captions on the cut's timeline and burn them in."""
 from __future__ import annotations
 
+import argparse
 import json
-import subprocess
-import sys
 from pathlib import Path
+
+from edl import Edl, load_edl
+from media import run
 
 
 def _srt_timestamp(seconds: float) -> str:
@@ -16,35 +18,66 @@ def _srt_timestamp(seconds: float) -> str:
 
 
 def segments_to_srt(segments: list[dict]) -> str:
-    blocks = []
-    for i, seg in enumerate(segments, start=1):
-        blocks.append(
-            f"{i}\n{_srt_timestamp(seg['start'])} --> {_srt_timestamp(seg['end'])}\n{seg['text']}\n"
-        )
-    return "\n".join(blocks)
-
-
-def burn_in(video_path: str, srt_path: str, output_path: str) -> None:
-    subprocess.run(
-        [
-            "ffmpeg", "-y", "-i", video_path,
-            "-vf", f"subtitles={srt_path}",
-            "-c:a", "copy", output_path,
-        ],
-        check=True,
+    return "\n".join(
+        f"{i}\n{_srt_timestamp(s['start'])} --> {_srt_timestamp(s['end'])}\n{s['text']}\n"
+        for i, s in enumerate(segments, start=1)
     )
 
 
-def main(transcript_path: str, video_path: str, output_path: str) -> None:
-    transcript = json.loads(Path(transcript_path).read_text())
-    segments = [seg for file in transcript["files"] for seg in file["segments"]]
-    srt_path = Path(output_path).with_suffix(".srt")
-    srt_path.write_text(segments_to_srt(segments))
-    burn_in(video_path, str(srt_path), output_path)
+def segment_cues(transcript: dict, edl: Edl) -> list[dict]:
+    cues = []
+    for f in transcript["files"]:
+        cues += edl.retime(f["segments"], f["source"])
+    return sorted(cues, key=lambda c: c["start"])
+
+
+def word_cues(transcript: dict, edl: Edl, max_words: int = 3, max_gap: float = 0.35) -> list[dict]:
+    """Short punchy cues of a few words, broken early at pauses or cut points."""
+    words = []
+    for f in transcript["files"]:
+        words += edl.retime(f["words"], f["source"], min_len=0.0)
+    words.sort(key=lambda w: w["start"])
+    cues: list[dict] = []
+    for w in words:
+        cue = cues[-1] if cues else None
+        if cue and cue["count"] < max_words and w["start"] - cue["end"] <= max_gap:
+            cue["text"] += " " + w["word"]
+            cue["end"] = w["end"]
+            cue["count"] += 1
+        else:
+            cues.append({"start": w["start"], "end": w["end"], "text": w["word"], "count": 1})
+    return [{k: v for k, v in c.items() if k != "count"} for c in cues]
+
+
+def _filter_path(path: str) -> str:
+    return path.replace("\\", "\\\\").replace(":", "\\:").replace("'", "\\'")
+
+
+def burn_in(video_path: str, srt_path: str, output_path: str, style: str | None = None) -> None:
+    vf = f"subtitles='{_filter_path(srt_path)}'"
+    if style:
+        vf += f":force_style='{style}'"
+    run(["-i", video_path, "-vf", vf, "-c:v", "libx264", "-crf", "18", "-preset", "veryfast",
+         "-c:a", "copy", output_path])
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("transcript")
+    parser.add_argument("edl")
+    parser.add_argument("video")
+    parser.add_argument("output")
+    parser.add_argument("--words", type=int, default=0, help="word-by-word captions, N words per cue")
+    parser.add_argument("--style", help="libass force_style, e.g. 'FontName=Inter,FontSize=20,Outline=2'")
+    args = parser.parse_args()
+
+    transcript = json.loads(Path(args.transcript).read_text())
+    edl = load_edl(args.edl)
+    cues = word_cues(transcript, edl, args.words) if args.words else segment_cues(transcript, edl)
+    srt_path = Path(args.output).with_suffix(".srt")
+    srt_path.write_text(segments_to_srt(cues))
+    burn_in(args.video, str(srt_path), args.output, args.style)
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 4:
-        print("usage: captions.py <transcript.json> <input.mp4> <output.mp4>", file=sys.stderr)
-        raise SystemExit(1)
-    main(sys.argv[1], sys.argv[2], sys.argv[3])
+    main()

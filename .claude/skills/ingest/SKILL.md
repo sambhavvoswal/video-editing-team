@@ -1,20 +1,21 @@
 ---
 name: ingest
-description: Logs raw footage before editing starts. Use when new footage lands in footage/ and needs metadata and a transcript before the story-editor can work from it.
+description: Logs raw footage before editing starts - metadata, a word-timed transcript, and a first look at the frames. Use when new footage lands in footage/.
 ---
 
 # ingest
 
-Prepares raw footage for the rest of the editing team.
+1. `python scripts/probe.py footage/*.mp4 > project/metadata.json`: the
+   real duration, resolution, frame rate and audio for each file.
+2. `python scripts/transcribe.py footage/*.mp4 > project/transcript.json`:
+   segments *and* word-level timestamps (OpenAI transcription;
+   `OPENAI_API_KEY` must be set). Every later step relies on the word
+   timings: retakes, word-by-word captions, plate anchors.
+3. Run the `watch` skill on each file at 1 fps so you know what's on screen,
+   not just what's said.
+4. Report a table: file, duration, resolution/fps, what's said (one line),
+   what's on screen (one line), and anything odd (no audio, vertical, very
+   long).
 
-1. Run `python scripts/probe.py footage/*.mp4` and save the result to
-   `project/metadata.json`. This gives every downstream skill the real
-   duration, resolution, codec, and frame rate of each source file.
-2. Run `python scripts/transcribe.py footage/*.mp4` and save the result to
-   `project/transcript.json`. This calls the OpenAI transcription API
-   (`OPENAI_API_KEY` must be set) and returns per-file timed segments.
-3. Report back: list each file with its duration and a one-line summary of
-   what's said in it, so `story-editor` has enough to pick clips from.
-
-If `ffprobe`/`ffmpeg` are missing, or `OPENAI_API_KEY` is unset, stop and say
-so rather than guessing at metadata or transcript content.
+If `ffmpeg` is missing or `OPENAI_API_KEY` is unset, stop and say so. Never
+guess at metadata or transcript content.

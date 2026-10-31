@@ -1,4 +1,4 @@
-"""rough-cut: concatenate an EDL's clips into one timeline with ffmpeg."""
+"""a-cut: render an EDL's clips into one timeline with frame-accurate cuts."""
 from __future__ import annotations
 
 import subprocess
@@ -7,35 +7,43 @@ import tempfile
 from pathlib import Path
 
 from edl import load_edl
+from media import has_audio, run
+
+VIDEO_CODEC = ["-c:v", "libx264", "-crf", "18", "-preset", "veryfast", "-pix_fmt", "yuv420p"]
+AUDIO_CODEC = ["-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-ac", "2"]
 
 
-def build_concat_file(edl, workdir: Path) -> Path:
-    concat_path = workdir / "concat.txt"
-    lines = []
-    for i, clip in enumerate(edl.clips):
-        segment = workdir / f"segment_{i:03d}.mp4"
-        subprocess.run(
-            [
-                "ffmpeg", "-y", "-ss", str(clip.start), "-to", str(clip.end),
-                "-i", clip.source, "-c", "copy", str(segment),
-            ],
-            check=True, capture_output=True,
-        )
-        lines.append(f"file '{segment.resolve()}'")
-    concat_path.write_text("\n".join(lines))
-    return concat_path
+def conform_filter(width: int, height: int, fps: int) -> str:
+    return (f"scale={width}:{height}:force_original_aspect_ratio=decrease,"
+            f"pad={width}:{height}:(ow-iw)/2:(oh-ih)/2,setsar=1,fps={fps}")
+
+
+def render_segment(clip, edl, out: Path) -> None:
+    # Re-encoding (not -c copy) so cuts land on the exact frame, not the nearest keyframe.
+    args = ["-ss", str(clip.start), "-t", str(clip.duration), "-i", clip.source]
+    if has_audio(clip.source):
+        audio_map = "0:a:0"
+    else:
+        args += ["-f", "lavfi", "-t", str(clip.duration), "-i", "anullsrc=r=48000:cl=stereo"]
+        audio_map = "1:a:0"
+    run([*args, "-map", "0:v:0", "-map", audio_map, "-vf", conform_filter(edl.width, edl.height, edl.fps),
+         *VIDEO_CODEC, *AUDIO_CODEC, "-t", str(clip.duration), str(out)])
 
 
 def assemble(edl_path: str, output_path: str) -> None:
     edl = load_edl(edl_path)
     with tempfile.TemporaryDirectory() as tmp:
         workdir = Path(tmp)
-        concat_file = build_concat_file(edl, workdir)
+        segments = []
+        for i, clip in enumerate(edl.clips):
+            segment = workdir / f"segment_{i:03d}.mp4"
+            render_segment(clip, edl, segment)
+            segments.append(f"file '{segment.resolve()}'")
+        concat = workdir / "concat.txt"
+        concat.write_text("\n".join(segments))
         subprocess.run(
-            [
-                "ffmpeg", "-y", "-f", "concat", "-safe", "0",
-                "-i", str(concat_file), "-c", "copy", output_path,
-            ],
+            ["ffmpeg", "-y", "-hide_banner", "-loglevel", "error", "-f", "concat", "-safe", "0",
+             "-i", str(concat), "-c", "copy", "-movflags", "+faststart", output_path],
             check=True,
         )
 

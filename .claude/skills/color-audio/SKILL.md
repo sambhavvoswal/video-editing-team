@@ -1,19 +1,28 @@
 ---
 name: color-audio
-description: Applies a basic color pass and loudness normalization to the captioned cut. Use after caption-editor has produced output/captioned.mp4, right before QA.
+description: Applies a restrained color pass and loudness normalization, previewing the grade as stills before the full render. Use after caption-editor, right before QA.
 ---
 
 # color-audio
 
-Applies the team's default grade and levels pass.
+1. Preview the grade first:
+   `python scripts/color_audio.py output/captioned.mp4 project/grade_preview.png --preview`
+   This writes before/after stills from three points in the video. Look at
+   skin tones and whites. Automatic grades tend to drift, e.g. too green or
+   too dark. Change `COLOR_FILTER` in `scripts/color_audio.py` if the style
+   doc asks for a different look, and re-preview until the user approves.
+2. Render: `python scripts/color_audio.py output/captioned.mp4 output/final.mp4`.
+   This applies the grade and normalizes loudness to -16 LUFS
+   (`LOUDNESS_FILTER`).
 
-1. Run `python scripts/color_audio.py output/captioned.mp4 output/final.mp4`.
-   This applies a mild contrast/saturation lift (`scripts/color_audio.py`'s
-   `COLOR_FILTER`) and normalizes loudness to EBU R128 (`LOUDNESS_FILTER`,
-   currently targeting -16 LUFS).
-2. If the brief calls for a stronger or different look (e.g. a specific
-   LUT, black-and-white, a louder broadcast target), edit the filter
-   constants at the top of `scripts/color_audio.py` rather than
-   hand-writing a one-off ffmpeg command — keep the change in the script so
-   later runs stay reproducible.
-3. Hand off `output/final.mp4` to `qa-reviewer`.
+## Music and sound effects
+
+Generated sound design tends to sound synthetic. Prefer:
+- Music and sound effects from a licensed library the user has, such as
+  Epidemic Sound. Ask which track; don't pick copyrighted music they can't
+  license.
+- If they'd rather do sound design themselves in Premiere or Resolve, export
+  the cut without music and say so in the handoff.
+
+Keep any grade or loudness change in the script constants, not a one-off
+command, so later runs reproduce it.

@@ -2,7 +2,8 @@
 
 External connector boundary: swap transcribe_audio() for another provider
 (local whisper.cpp, AWS Transcribe, etc.) and the rest of the pipeline is
-unaffected as long as it returns the same {"segments": [...]} shape.
+unaffected as long as it returns the same shape: per-file segments and words,
+each with source-time start/end in seconds.
 """
 from __future__ import annotations
 
@@ -25,8 +26,12 @@ def transcribe_audio(path: str, model: str = "whisper-1") -> dict:
             API_URL,
             headers={"Authorization": f"Bearer {api_key}"},
             files={"file": fh},
-            data={"model": model, "response_format": "verbose_json"},
-            timeout=300,
+            data={
+                "model": model,
+                "response_format": "verbose_json",
+                "timestamp_granularities[]": ["segment", "word"],
+            },
+            timeout=600,
         )
     response.raise_for_status()
     body = response.json()
@@ -34,15 +39,18 @@ def transcribe_audio(path: str, model: str = "whisper-1") -> dict:
         "source": path,
         "text": body.get("text", ""),
         "segments": [
-            {"start": seg["start"], "end": seg["end"], "text": seg["text"].strip()}
-            for seg in body.get("segments", [])
+            {"start": s["start"], "end": s["end"], "text": s["text"].strip()}
+            for s in body.get("segments", [])
+        ],
+        "words": [
+            {"start": w["start"], "end": w["end"], "word": w["word"].strip()}
+            for w in body.get("words", [])
         ],
     }
 
 
 def main(paths: list[str]) -> None:
-    transcripts = [transcribe_audio(path) for path in paths]
-    json.dump({"files": transcripts}, sys.stdout, indent=2)
+    json.dump({"files": [transcribe_audio(path) for path in paths]}, sys.stdout, indent=2)
 
 
 if __name__ == "__main__":
