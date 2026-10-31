@@ -1,0 +1,23 @@
+{
+  "fps": 30,
+  "clips": [
+    {
+      "source": "footage/interview_a.mp4",
+      "start": 12.5,
+      "end": 47.2,
+      "note": "Opening hook — subject describes the problem"
+    },
+    {
+      "source": "footage/broll_1.mp4",
+      "start": 0.0,
+      "end": 8.0,
+      "note": "B-roll cutaway"
+    },
+    {
+      "source": "footage/interview_a.mp4",
+      "start": 120.0,
+      "end": 168.4,
+      "note": "Payoff — subject describes the result"
+    }
+  ]
+}
