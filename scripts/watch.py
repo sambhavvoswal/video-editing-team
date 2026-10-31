@@ -33,7 +33,7 @@ def contact_sheets(video: str, out_dir: str, fps: float = 1.0, cols: int = 5, ro
                    width: int = 384, grid: bool = False) -> dict:
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
-    run(["-i", video, "-vf", sheet_filter(fps, cols, rows, width, grid), "-vsync", "vfr",
+    run(["-i", video, "-vf", sheet_filter(fps, cols, rows, width, grid), "-fps_mode", "vfr",
          str(out / "sheet_%03d.png")])
     frames = math.floor(duration(video) * fps)
     index = {

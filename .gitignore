@@ -2,9 +2,16 @@ __pycache__/
 *.pyc
 .venv/
 .env
-footage/
-output/
-project/
 *.srt
 .DS_Store
-plates/
+
+# Working dirs: keep the directory so a fresh clone can write into it,
+# ignore the media that lands inside.
+footage/*
+!footage/.gitkeep
+output/*
+!output/.gitkeep
+project/*
+!project/.gitkeep
+plates/*
+!plates/.gitkeep

@@ -48,14 +48,31 @@ graphic with its word.
 
 ## Setup
 
+macOS / Linux:
+
 ```bash
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 cp .env.example .env   # fill in OPENAI_API_KEY
 ```
 
+Windows (PowerShell). A venv puts its activate script in `Scripts\`, not
+`bin\`, so the line above fails with "No such file or directory":
+
+```powershell
+python -m venv .venv; .\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+copy .env.example .env   # fill in OPENAI_API_KEY
+```
+
+On Git Bash use `source .venv/Scripts/activate` instead.
+
 You also need:
-- `ffmpeg`/`ffprobe` on `PATH` (`brew install ffmpeg` / `apt install ffmpeg`).
+- `ffmpeg`/`ffprobe` on `PATH` — `brew install ffmpeg` (macOS),
+  `apt install ffmpeg` (Debian/Ubuntu), `winget install Gyan.FFmpeg`
+  (Windows). Open a new shell afterwards so the updated `PATH` is picked up;
+  check with `ffmpeg -version`. Without it every script fails and the
+  integration tests silently skip.
 - A motion-graphics framework: the HyperFrames plugin in Claude Code, or
   Remotion (`npx create-video@latest`).
 
@@ -87,7 +104,7 @@ scripts/          the tools the skills call (edl, media, watch, silence, takes, 
                   scene_stats, composite, captions, color_audio, qa, probe, transcribe)
 config/           brief template, QA specs (16:9 and reel), example EDL
 styles/           learned style docs (+ _template.md)
-footage/ project/ plates/ output/   working media and state, gitignored
+footage/ project/ plates/ output/   working media and state; dirs are tracked, contents gitignored
 tests/            unit tests + ffmpeg integration tests on generated media
 ```
 
