@@ -37,14 +37,34 @@ graphic with its word.
 | `ingest` | Metadata, word-timed transcript, first look at frames | `project/metadata.json`, `project/transcript.json` |
 | `watch` | Contact sheets (optionally gridded) so Claude can see | `project/watch/<name>/sheet_*.png` |
 | `style-learner` | Learns a style from a reference video or images, proves it with test stills | `styles/<name>.md` |
-| `a-cut` | Silences, false starts, retakes out; best take per line; handles | `project/edl.json`, `project/takes.md`, `output/a_cut.mp4` |
+| `a-cut` | Silences, false starts, retakes out; best take per line; handles. Verifies the EDL against the sources before rendering | `project/edl.json`, `project/takes.md`, `output/a_cut.mp4` |
 | `story-editor` | Line-by-line storyboard: anchor word, visual, layout | `project/storyboard.md` |
 | `take-geometry` | Where the face is, per segment, on a 4x4 grid | `project/safe_zones.json` |
 | `motion-plates` | 3–8 s transparent plates, previewed as stills first | `plates/*.mov`, `project/plates.json` |
 | `composite` | Places plates over the A-cut at their words | `output/composited.mp4` |
 | `caption-editor` | Captions retimed through the cut, sentence or word-by-word | `output/captioned.mp4` |
 | `color-audio` | Previewed restrained grade, -16 LUFS loudness | `output/final.mp4` |
-| `qa-reviewer` | Spec, flash frames, frame-by-frame visual review | `project/qa_report.json` |
+| `qa-reviewer` | Spec, flash frames, frozen picture, A/V drift, frame-by-frame visual review | `project/qa_report.json` |
+
+## Two gates
+
+An edit is checked twice, by the two stages that can see different things:
+
+1. **The editor, before rendering.** `a-cut` runs `scripts/verify.py` over the
+   EDL. Asking ffmpeg for footage past the end of a source is not an error — it
+   returns a short segment, or holds the last frame while the audio runs on. The
+   cut then stops matching the EDL, and since `composite` and `caption-editor`
+   take their offsets from `Edl.timeline()`, every graphic after that clip lands
+   in the wrong place with nothing to flag it. `a-cut` is the last stage holding
+   the sources, so it is the only one that can catch this. `assemble` enforces
+   the check itself and confirms the rendered file is the planned length.
+2. **QA, after rendering.** `scripts/qa.py` measures the finished file cold, with
+   no reference to the plan: duration, resolution, loudness, flash frames,
+   `frozen_spans` (picture stopped while the file plays on) and
+   `audio_minus_video_seconds`.
+
+Neither substitutes for the other. Fix the render when a gate fails; don't
+loosen `config/qa_spec*.json` or the verify margin to get a pass.
 
 ## Setup
 
@@ -86,6 +106,7 @@ python scripts/probe.py footage/take1.mp4 > project/metadata.json
 python scripts/transcribe.py footage/take1.mp4 > project/transcript.json
 python scripts/watch.py footage/take1.mp4 project/watch/raw --fps 1
 python scripts/takes.py project/transcript.json footage/take1.mp4 --loudness
+python scripts/verify.py project/edl.json              # gate 1, exits non-zero on a bad EDL
 python scripts/assemble.py project/edl.json output/a_cut.mp4
 python scripts/watch.py output/a_cut.mp4 project/watch/geometry --grid
 # motion-plates: build plates/*.mov and project/plates.json with HyperFrames/Remotion
@@ -100,8 +121,9 @@ python scripts/qa.py output/final.mp4 > project/qa_report.json   # config/qa_spe
 
 ```
 .claude/skills/   one SKILL.md per team role
-scripts/          the tools the skills call (edl, media, watch, silence, takes, assemble,
-                  scene_stats, composite, captions, color_audio, qa, probe, transcribe)
+scripts/          the tools the skills call (edl, media, watch, silence, takes, verify,
+                  assemble, scene_stats, composite, captions, color_audio, qa, probe,
+                  transcribe)
 config/           brief template, QA specs (16:9 and reel), example EDL
 styles/           learned style docs (+ _template.md)
 footage/ project/ plates/ output/   working media and state; dirs are tracked, contents gitignored

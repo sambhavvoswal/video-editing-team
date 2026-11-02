@@ -9,22 +9,36 @@ Review like a separate editor seeing the cut for the first time. If you can,
 run this skill in a fresh session or subagent, so the reviewer isn't the one
 who made the edit.
 
+You are the second gate. `a-cut` already checked its EDL against the sources
+before rendering; your job is to check the file itself, assuming nothing
+upstream was done right. Measure the render, don't re-read the plan.
+
 1. Spec check:
    `python scripts/qa.py output/final.mp4 [config/qa_spec.reel.json] > project/qa_report.json`
-   This checks duration, resolution and loudness, and lists every
-   `flash_frames_at` time: a shot lasting 2 frames or less, almost always a
-   stray frame at a plate edge or a cut.
+   This checks duration, resolution and loudness, and reports three ways the
+   picture can be structurally wrong:
+   - `flash_frames_at` - a shot lasting 2 frames or less, almost always a
+     stray frame at a plate edge or a cut.
+   - `frozen_spans` - the picture stops while the file plays on. This is what
+     a clip that outran its source looks like once rendered. A held end card
+     is the one legitimate cause; anything mid-film is a fault.
+   - `audio_minus_video_seconds` - sound running past the end of the picture.
 2. Inspect each flagged time by running `watch` at the video's own fps over
-   ±0.5 s. A deliberate flash (a glitch transition in the style doc) can stay
-   if you say so in the report. Anything else goes back to `composite` or
-   `motion-plates`.
+   ±0.5 s. A deliberate flash (a glitch transition in the style doc) or a
+   held end card can stay if you say so in the report. Anything else goes
+   back to the skill that owns it: a frozen span to `a-cut`, a stray frame to
+   `composite` or `motion-plates`.
 3. Visual review: `watch` the whole render at 2 fps and check it against
    `project/storyboard.md` and `project/safe_zones.json`:
    - every planned plate appears, on its word, in its layout;
    - no text or graphic covers the face;
    - captions are readable and don't collide with plates;
    - no doubled or chopped words at cuts (compare against the transcript).
-4. Report each failure with its timestamp, what's wrong, and which skill
+4. Length check: compare the render's duration against
+   `project/edl.json`. If they disagree by more than a frame or two per cut,
+   the cut doesn't match its plan and every graphic after the gap is in the
+   wrong place. Send it back to `a-cut`, not `composite`.
+5. Report each failure with its timestamp, what's wrong, and which skill
    owns the fix.
 
 Only call the edit done when the spec checks pass and the visual review is

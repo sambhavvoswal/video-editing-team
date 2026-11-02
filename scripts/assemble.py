@@ -7,7 +7,8 @@ import tempfile
 from pathlib import Path
 
 from edl import load_edl
-from media import has_audio, run
+from media import duration, has_audio, run
+from verify import require
 
 VIDEO_CODEC = ["-c:v", "libx264", "-crf", "18", "-preset", "veryfast", "-pix_fmt", "yuv420p"]
 AUDIO_CODEC = ["-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-ac", "2"]
@@ -30,8 +31,9 @@ def render_segment(clip, edl, out: Path) -> None:
          *VIDEO_CODEC, *AUDIO_CODEC, "-t", str(clip.duration), str(out)])
 
 
-def assemble(edl_path: str, output_path: str) -> None:
+def assemble(edl_path: str, output_path: str, margin: float = 0.05) -> None:
     edl = load_edl(edl_path)
+    require(edl, margin)
     with tempfile.TemporaryDirectory() as tmp:
         workdir = Path(tmp)
         segments = []
@@ -45,6 +47,14 @@ def assemble(edl_path: str, output_path: str) -> None:
             ["ffmpeg", "-y", "-hide_banner", "-loglevel", "error", "-f", "concat", "-safe", "0",
              "-i", str(concat), "-c", "copy", "-movflags", "+faststart", output_path],
             check=True,
+        )
+    # Close the loop: the gate above trusts ffprobe's view of the sources, so
+    # confirm the thing on disk is the length the EDL promised downstream.
+    rendered, planned = duration(output_path), edl.total_duration
+    if abs(rendered - planned) > len(edl.clips) / edl.fps + 0.1:
+        raise ValueError(
+            f"{output_path} is {rendered:.2f}s but the EDL plans {planned:.2f}s; "
+            "every offset taken from this cut would be wrong"
         )
 
 

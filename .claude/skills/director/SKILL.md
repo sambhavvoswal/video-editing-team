@@ -27,17 +27,36 @@ The first draft is only a draft, so expect several rounds of feedback.
 |---|---|---|
 | 1 | `ingest` | Footage list and transcript look right |
 | 2 | `style-learner` (if needed) | Style doc, plus 3 test stills and 1 test animation |
-| 3 | `a-cut` | Takes table and the clean A-cut |
+| 3 | `a-cut` | Takes table and the clean A-cut (**gate 1**: EDL verified against the sources) |
 | 4 | `story-editor` | Storyboard: line-by-line visual plan |
 | 5 | `take-geometry` | Face/subject cells per segment |
 | 6 | `motion-plates` | Contact sheet of every plate *before* rendering |
 | 7 | `composite` | Review render with plates in place |
 | 8 | `caption-editor` | Captioned review render |
 | 9 | `color-audio` | Before/after grade stills, then final render |
-| 10 | `qa-reviewer` | QA report passes and the visual review is clean |
+| 10 | `qa-reviewer` | QA report passes and the visual review is clean (**gate 2**) |
 
 Plan and preview before rendering anything heavy. Storyboards, contact sheets
 and stills take seconds to fix; a finished render takes much longer.
+
+## Two gates, and why both
+
+The same fault has to be catchable twice, because each gate sees something the
+other can't.
+
+- **Gate 1, the editor.** `a-cut` holds the sources, so only it can tell that a
+  clip asks for footage that doesn't exist. It checks the EDL before rendering
+  and refuses to build a cut that can't match its plan.
+- **Gate 2, QA.** `qa-reviewer` holds the finished file and measures it cold,
+  without reference to the plan. It catches whatever reached the render
+  regardless of where it came from - frozen picture, audio past the end of
+  the video, stray frames.
+
+Don't let one stand in for the other. Gate 1 can be fooled by a source whose
+container lies about its length; gate 2 can't tell a deliberate end card from a
+frozen clip without a human saying so. If a gate fails, fix the render. Never
+relax `config/qa_spec*.json` or the verify margin to get a pass - come to the
+user and ask whether the spec itself is wrong.
 
 ## Changing your mind is cheap
 

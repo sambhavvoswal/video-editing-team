@@ -1,4 +1,4 @@
-"""Scene-change detection: pacing stats for style-learner, flash-frame checks for qa."""
+"""Frame-level analysis: pacing stats for style-learner, flash and freeze checks for qa."""
 from __future__ import annotations
 
 import json
@@ -6,10 +6,11 @@ import re
 import statistics
 import sys
 
-from media import duration, filter_log
+from media import duration, filter_log, probe
 
 PTS_RE = re.compile(r"pts_time:\s*([\d.]+)")
 YAVG_RE = re.compile(r"lavfi\.signalstats\.YAVG=([\d.]+)")
+FREEZE_RE = re.compile(r"lavfi\.freezedetect\.freeze_(start|end):\s*([\d.]+)")
 
 
 def scene_times(path: str, threshold: float = 0.3) -> list[float]:
@@ -33,6 +34,41 @@ def frame_cuts(path: str, threshold: float = 20.0) -> list[float]:
         elif (yavg := YAVG_RE.search(line)) is not None and t is not None and float(yavg.group(1)) > threshold:
             cuts.append(t)
     return cuts
+
+
+def freeze_spans(path: str, noise_db: float = -55.0, min_seconds: float = 0.4) -> list[tuple[float, float]]:
+    """Spans where the picture stops while the file keeps playing.
+
+    This is how a clip that outran its source looks once rendered: the last
+    frame is held and the audio carries on. A freeze that reaches the end of
+    the file never logs freeze_end, so it is closed off at the duration.
+    """
+    log = filter_log(["-i", path, "-an", "-vf", f"freezedetect=n={noise_db}dB:d={min_seconds}"])
+    spans, start = [], None
+    for key, value in FREEZE_RE.findall(log):
+        if key == "start":
+            start = float(value)
+        elif start is not None:
+            spans.append((start, float(value)))
+            start = None
+    if start is not None:
+        spans.append((start, duration(path)))
+    return [(round(a, 3), round(b, 3)) for a, b in spans]
+
+
+def av_drift(path: str) -> float:
+    """How much longer the audio runs than the picture, in seconds.
+
+    Positive drift is sound over a dead image - the complaint that reads as
+    "the frame stopped but the audio kept going".
+    """
+    streams = {s["codec_type"]: s for s in probe(path)["streams"]}
+    if "video" not in streams or "audio" not in streams:
+        return 0.0
+    lengths = {kind: float(s["duration"]) for kind, s in streams.items() if "duration" in s}
+    if len(lengths) < 2:
+        return 0.0
+    return round(lengths["audio"] - lengths["video"], 3)
 
 
 def shot_stats(cut_times: list[float], total: float) -> dict:

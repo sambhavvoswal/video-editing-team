@@ -6,5 +6,8 @@
   "max_integrated_loudness_lufs": -14,
   "min_integrated_loudness_lufs": -20,
   "cut_diff_threshold": 20,
-  "max_flash_frames": 2
+  "max_flash_frames": 2,
+  "max_freeze_seconds": 0.5,
+  "freeze_noise_db": -55,
+  "max_av_drift_seconds": 0.25
 }

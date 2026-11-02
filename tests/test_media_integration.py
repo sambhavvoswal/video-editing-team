@@ -19,8 +19,9 @@ if HAS_FFMPEG:
     from edl import Clip, Edl, save_edl
     from media import duration, run
     from qa import check
-    from scene_stats import find_flash_frames, frame_cuts
+    from scene_stats import av_drift, find_flash_frames, frame_cuts, freeze_spans
     from silence import detect
+    from verify import check_edl
     from watch import contact_sheets
 
 W, H, FPS = 320, 240, 30
@@ -95,13 +96,55 @@ class TestMediaPipeline(unittest.TestCase):
         self.assertAlmostEqual(flashes[0], 1.0, delta=0.05)
 
     def test_qa_report(self):
-        spec = {"min_duration_seconds": 1, "max_duration_seconds": 10, "required_width": W, "required_height": H,
-                "min_integrated_loudness_lufs": -40, "max_integrated_loudness_lufs": 0,
-                "cut_diff_threshold": 20, "max_flash_frames": 2}
-        report = check(str(self.source), spec)
+        report = check(str(self.source), self.spec())
         self.assertTrue(report["checks"]["resolution_ok"])
         self.assertTrue(report["checks"]["duration_ok"])
+        self.assertTrue(report["checks"]["no_frozen_frames"])
+        self.assertTrue(report["checks"]["audio_video_aligned"])
         self.assertIsInstance(report["integrated_loudness_lufs"], float)
+
+    @staticmethod
+    def spec(**overrides):
+        return {"min_duration_seconds": 1, "max_duration_seconds": 10, "required_width": W, "required_height": H,
+                "min_integrated_loudness_lufs": -40, "max_integrated_loudness_lufs": 0,
+                "cut_diff_threshold": 20, "max_flash_frames": 2, "max_freeze_seconds": 0.5,
+                "freeze_noise_db": -55, "max_av_drift_seconds": 0.25, **overrides}
+
+    # --- gate 1: the editor checks the EDL against its sources before rendering ---
+
+    def test_verify_rejects_a_clip_that_outruns_its_source(self):
+        edl = Edl([Clip(str(self.source), 0.0, 12.0)], fps=FPS, width=W, height=H)  # source is 6s
+        problems = check_edl(edl)
+        self.assertEqual(len(problems), 1)
+        self.assertIn("ends at 6", problems[0])
+
+    def test_verify_passes_a_clip_inside_its_source(self):
+        edl = Edl([Clip(str(self.source), 0.5, 4.0)], fps=FPS, width=W, height=H)
+        self.assertEqual(check_edl(edl), [])
+
+    def test_assemble_refuses_an_edl_that_does_not_fit(self):
+        edl_path = self.dir / "overrun.json"
+        save_edl(Edl([Clip(str(self.source), 0.0, 12.0)], fps=FPS, width=W, height=H), edl_path)
+        with self.assertRaises(ValueError):
+            assemble(str(edl_path), str(self.dir / "never_written.mp4"))
+
+    # --- gate 2: QA catches the same fault in a render it did not produce ---
+
+    def test_qa_catches_a_frozen_picture_over_running_audio(self):
+        frozen = self.dir / "frozen.mp4"
+        run(["-f", "lavfi", "-i", f"testsrc2=s={W}x{H}:r={FPS}:d=1",
+             "-f", "lavfi", "-i", f"color=c=red:s={W}x{H}:r={FPS}:d=3",
+             "-f", "lavfi", "-i", "sine=f=440:r=48000:d=4",
+             "-filter_complex", "[0:v][1:v]concat=n=2:v=1:a=0[v]", "-map", "[v]", "-map", "2:a",
+             "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", str(frozen)])
+        spans = freeze_spans(str(frozen))
+        self.assertEqual(len(spans), 1)
+        self.assertAlmostEqual(spans[0][0], 1.0, delta=0.1)
+        self.assertAlmostEqual(spans[0][1], 4.0, delta=0.1)
+        self.assertFalse(check(str(frozen), self.spec())["checks"]["no_frozen_frames"])
+
+    def test_av_drift_is_zero_on_an_aligned_render(self):
+        self.assertLess(abs(av_drift(str(self.source))), 0.25)
 
     def test_watch_writes_sheets_including_partial_last_sheet(self):
         index = contact_sheets(str(self.source), str(self.dir / "watch"), fps=2, cols=4, rows=2, width=160, grid=True)
