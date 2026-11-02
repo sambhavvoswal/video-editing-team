@@ -123,7 +123,7 @@ python scripts/qa.py output/final.mp4 > project/qa_report.json   # config/qa_spe
 .claude/skills/   one SKILL.md per team role
 scripts/          the tools the skills call (edl, media, watch, silence, takes, verify,
                   assemble, scene_stats, composite, captions, color_audio, qa, probe,
-                  transcribe)
+                  transcribe, style_probe, style_mix)
 config/           brief template, QA specs (16:9 and reel), example EDL
 styles/           learned style docs (+ _template.md)
 footage/ project/ plates/ output/   working media and state; dirs are tracked, contents gitignored
