@@ -5,7 +5,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent.parent / "scripts"))
 
 from style_mix import _parse_source, mix  # noqa: E402
-from style_probe import _caveats, _collect, _spread, mode_of, profile_creator  # noqa: E402
+from style_probe import _caveats, _collect, _spread, dominant_crop, mode_of, profile_creator  # noqa: E402
 
 
 def clip(name, *, duration=10.0, cpm=30.0, median=1.0, luma=100.0, sat=20.0,
@@ -183,6 +183,17 @@ class TestMix(unittest.TestCase):
     def test_mode_none_uses_whole_profile(self):
         a = profile("a", {"strobe": measured(cuts_per_min=100.0)})
         self.assertEqual(mix([(a, 1.0)], None)["target"]["cuts_per_min"]["target"], 100.0)
+
+
+class TestDominantCrop(unittest.TestCase):
+    def test_most_frequent_crop_wins(self):
+        log = ("[Parsed_cropdetect_1] crop=1080:608:0:656\n"
+               "[Parsed_cropdetect_1] crop=1080:1920:0:0\n"
+               "[Parsed_cropdetect_1] crop=1080:608:0:656\n")
+        self.assertEqual(dominant_crop(log), "1080:608:0:656")
+
+    def test_no_detection_means_no_crop(self):
+        self.assertIsNone(dominant_crop("nothing logged"))
 
 
 if __name__ == "__main__":

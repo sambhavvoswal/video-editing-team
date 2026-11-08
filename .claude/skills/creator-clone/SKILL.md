@@ -104,7 +104,15 @@ Honour `caveats` in the JSON. Two recur:
   platform's normalisation, not the creator's mix. Use loudness range and true
   peak instead.
 - **Mixed frame sizes are a style choice**, not mess to clean up. Letterboxing
-  widescreen inside a vertical frame on black is a deliberate composition.
+  widescreen inside a vertical frame on black is a deliberate composition -
+  record it, but don't reproduce the black bars by default: this user reads
+  them as "a lot of blacks", not cinematic. Fill the frame (face-aware crop or
+  a window over a blurred fill) and ask before letterboxing.
+- **Grade numbers are measured inside the picture area.** `style_probe` runs
+  `cropdetect` first (`grade.active_area`), because letterbox bars pull luma
+  down and pin YMIN at 0. A profile measured before this fix reports its
+  letterboxed modes darker and harsher than the creator's actual grade;
+  re-probe it before trusting `luma_mean` / `contrast_range_mean`.
 
 Close the doc with "what to avoid when imitating". It is the section that stops
 a clone drifting into generic.

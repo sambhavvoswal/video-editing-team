@@ -48,19 +48,45 @@ def _spread(values: list[float]) -> dict:
     }
 
 
+CROP_RE = re.compile(r"crop=(\d+):(\d+):(\d+):(\d+)")
+
+
+def dominant_crop(log: str) -> str | None:
+    """The crop cropdetect reported most often, or None when nothing was detected."""
+    found = CROP_RE.findall(log)
+    if not found:
+        return None
+    w, h, x, y = max(set(found), key=found.count)
+    return f"{w}:{h}:{x}:{y}"
+
+
+def active_area(path: str) -> str | None:
+    """Picture area inside any letterbox/pillarbox bars, as a crop=W:H:X:Y argument.
+
+    Bars are composition, not grade. Measured with them, a letterboxed reel reads
+    as dark and high-contrast (black bands pull YAVG down and pin YMIN at 0), and
+    a clone built from those numbers crushes its blacks.
+    """
+    return dominant_crop(filter_log(["-i", path, "-an", "-vf",
+                                     f"fps={GRADE_FPS},cropdetect=limit=24:round=2:reset=1"]))
+
+
 def grade_stats(path: str) -> dict:
-    """Luma, saturation and hue over time: the measurable part of a colour grade.
+    """Luma, saturation and hue over time, inside the active picture area.
 
     YAVG/SATAVG are 0-255 and 0-~180 in ffmpeg's scale, not nits or percent.
     Treat them as relative between creators, never as absolute targets.
     """
+    crop = active_area(path)
+    crop_filter = f"crop={crop}," if crop else ""
     log = filter_log(["-i", path, "-an", "-vf",
-                      f"fps={GRADE_FPS},scale={ANALYSIS_WIDTH}:-2,signalstats,metadata=print"])
+                      f"fps={GRADE_FPS},{crop_filter}scale={ANALYSIS_WIDTH}:-2,signalstats,metadata=print"])
     series = {k: [float(v) for v in rx.findall(log)] for k, rx in SIGNAL_RE.items()}
     if not series["YAVG"]:
         return {}
     contrast = [hi - lo for hi, lo in zip(series["YMAX"], series["YMIN"])]
     return {
+        "active_area": crop,
         "luma": _spread(series["YAVG"]),
         "saturation": _spread(series["SATAVG"]),
         "hue": _spread(series["HUEAVG"]),
