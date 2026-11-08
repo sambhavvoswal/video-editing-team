@@ -18,23 +18,51 @@ The first draft is only a draft, so expect several rounds of feedback.
    - Don't ask for a 45-second cut out of 10 minutes of rambling. If they want
      something short, suggest writing a tight script and filming it.
    - Work in chunks of 1-2 minutes of finished video at a time.
-3. Ask which style to use: an existing `styles/<name>.md`, or learn a new one
-   with `style-learner`.
+3. Ask which style to use: an existing `styles/<name>.md`, learn a new one
+   with `style-learner`, or profile and blend creators with `creator-clone`.
 
-## The pipeline
+## The pipeline: four phases, parallel inside each
 
-| Step | Skill | Checkpoint the user approves |
+Skills in the same phase don't read each other's output, so run them at the
+same time - one subagent per skill, each told which files it owns. Wait for
+the whole phase, then show the user that phase's checkpoints together.
+
+| Phase | Skills, in parallel | Checkpoint the user approves |
 |---|---|---|
-| 1 | `ingest` | Footage list and transcript look right |
-| 2 | `style-learner` (if needed) | Style doc, plus 3 test stills and 1 test animation |
-| 3 | `a-cut` | Takes table and the clean A-cut (**gate 1**: EDL verified against the sources) |
-| 4 | `story-editor` | Storyboard: line-by-line visual plan |
-| 5 | `take-geometry` | Face/subject cells per segment |
-| 6 | `motion-plates` | Contact sheet of every plate *before* rendering |
-| 7 | `composite` | Review render with plates in place |
-| 8 | `caption-editor` | Captioned review render |
-| 9 | `color-audio` | Before/after grade stills, then final render |
-| 10 | `qa-reviewer` | QA report passes and the visual review is clean (**gate 2**) |
+| 1 Prep | `style-learner` / `creator-clone` (if needed) | Style doc, 3 test stills, 1 test animation |
+| | `ingest` | Footage table: what's on screen, anything odd |
+| | `transcript-reader` | Transcript, hook, emphasis list, corrected words |
+| 2 Plan | `a-cut` | Takes table and the clean A-cut (**gate 1**: EDL verified against the sources) |
+| | `story-editor` | Storyboard: visual, move and sound per line |
+| | `audio-expert` (pick) | Track choice and its beat grid |
+| 3 Build | `take-geometry` then `motion-plates` | Contact sheet of every plate *before* rendering |
+| | `motion-designer` | Still per move (framing, focus) |
+| | `audio-expert` (fit) | Music stem; beats the hits land on |
+| | `sound-designer` | Cue sheet; SFX stem |
+| 4 Merge | `composite` then `caption-editor` | Review render with moves, plates and captions |
+| | `mix.py` (voice + music + SFX) | `voice_over_music_db` of 12 dB or more |
+| | `color-audio`, then `qa-reviewer` | Grade stills, final render, **gate 2** |
+
+Why it holds together: every plate, move, music duck and sound effect is
+anchored to a *word's source time*, and `edl.json` maps words to the
+timeline. Gate 1 locks the picture, so all four build lanes work from the
+same map without waiting on each other, and they meet in phase 4.
+
+Running the phases:
+- Ownership is the rule that makes parallel safe. Each lane writes only its
+  own files: `plates/` + `plates.json`, `motion.json`, `music.json` +
+  `beats.json` + `music.wav`, `sfx/` + `sfx.json` + `sfx.wav`. Nobody edits
+  `edl.json` or `storyboard.md` in phase 3. If a lane needs either changed,
+  it stops and asks you.
+- `story-editor` in phase 2 needs the cut's lines but not its render, so it
+  starts from `takes.md` while `a-cut` renders. Re-check anchors once gate 1
+  passes.
+- Picture and sound finish separately in phase 4: `composite` and
+  `caption-editor` render the picture while `mix.py` builds the track from
+  the A-cut's voice. `color-audio --audio project/mix.wav` joins them.
+- After any re-cut, run `verify.py project/edl.json --cues project/plates.json project/motion.json project/sfx.json`
+  before re-rendering; a cue whose word was cut fails the gate instead of
+  quietly disappearing.
 
 Plan and preview before rendering anything heavy. Storyboards, contact sheets
 and stills take seconds to fix; a finished render takes much longer.
@@ -64,7 +92,8 @@ Plates are code and the cut is an EDL, so late changes re-run, they don't
 rebuild:
 - A rebrand (new logo, colors) means updating the style doc and re-rendering
   the plates.
-- A re-cut means re-running `composite`. Plates follow their anchor words.
+- A re-cut means re-running `composite`, `music.py` and `sfx.py`. Plates,
+  moves, the music's ducking and every sound effect follow their words.
 
 Keep the user's taste in charge. If a result looks generic (stock icons,
 default gradients, the usual "AI look"), ask for references or use

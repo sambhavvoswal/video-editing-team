@@ -5,6 +5,7 @@
   "required_height": 1920,
   "max_integrated_loudness_lufs": -14,
   "min_integrated_loudness_lufs": -20,
+  "max_true_peak_dbtp": -1.0,
   "cut_diff_threshold": 20,
   "max_flash_frames": 2,
   "max_freeze_seconds": 0.5,

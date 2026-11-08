@@ -7,7 +7,10 @@ description: Builds each storyboard graphic as a self-contained 3-8 second motio
 
 A motion plate is a finished, already-animated clip that drops onto the
 timeline over the talking head. Plates never edit the cut; `composite` places
-them.
+them. Moving the footage itself (punch-ins, pushes, shakes) is
+`motion-designer`'s job, and sounds for plate entrances are
+`sound-designer`'s - both anchor to the same storyboard words as you, in
+parallel.
 
 ## Framework
 

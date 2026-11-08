@@ -47,6 +47,29 @@ class Edl:
                 return offset + (t - clip.start)
         return None
 
+    def place(self, cues: list[dict]) -> tuple[list[dict], list[str]]:
+        """Put anchored cues (plates, moves, sound effects) on the output timeline.
+
+        A cue's anchor is the source time of its word, so a re-cut moves it with
+        the word. A cue whose word was cut is dropped with a warning, never
+        re-anchored silently. Cues with explicit "start"/"end" pass through.
+        """
+        placed, warnings = [], []
+        for cue in cues:
+            if "anchor" in cue:
+                anchor = cue["anchor"]
+                t = self.to_timeline(anchor["source"], anchor["time"])
+                name = cue.get("file") or cue.get("type") or "cue"
+                if t is None:
+                    warnings.append(f"{name}: anchor word {anchor.get('word', anchor['time'])!r} was cut; dropped")
+                    continue
+                start = max(0.0, t - cue.get("lead", 0.0))
+                end = min(start + cue.get("duration", 0.0), self.total_duration)
+            else:
+                start, end = cue["start"], cue.get("end", cue["start"])
+            placed.append({**cue, "start": round(start, 3), "end": round(end, 3)})
+        return placed, warnings
+
     def retime(self, items: list[dict], source: str, min_len: float = 0.05) -> list[dict]:
         """Move timed items (segments, words) from source time onto the output timeline.
 

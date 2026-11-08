@@ -8,6 +8,9 @@ plates.json:
 A plate is anchored to the source time of the word it illustrates, so when the
 cut changes, re-running composite moves every graphic with its word. Plates
 can use explicit timeline "start"/"end" instead of an anchor.
+
+--motion project/motion.json applies motion-designer's camera moves to the cut
+first, so plates sit steady on top of a punch-in rather than zooming with it.
 """
 from __future__ import annotations
 
@@ -18,6 +21,7 @@ from pathlib import Path
 
 from edl import Edl, load_edl
 from media import run
+from motion import motion_filter
 
 PIP_SCALE = 0.38
 MARGIN = 48
@@ -37,20 +41,7 @@ SPLITS = {
 
 
 def resolve_timing(plates: list[dict], edl: Edl) -> tuple[list[dict], list[str]]:
-    resolved, warnings = [], []
-    for plate in plates:
-        if "anchor" in plate:
-            anchor = plate["anchor"]
-            t = edl.to_timeline(anchor["source"], anchor["time"])
-            if t is None:
-                warnings.append(f"{plate['file']}: anchor word {anchor.get('word', anchor['time'])!r} was cut; plate dropped")
-                continue
-            start = max(0.0, t - plate.get("lead", 0.0))
-            end = min(start + plate["duration"], edl.total_duration)
-        else:
-            start, end = plate["start"], plate["end"]
-        resolved.append({**plate, "start": round(start, 3), "end": round(end, 3)})
-    return resolved, warnings
+    return edl.place(plates)
 
 
 def plate_geometry(plate: dict, width: int, height: int) -> tuple[str, str, str]:
@@ -69,8 +60,11 @@ def plate_geometry(plate: dict, width: int, height: int) -> tuple[str, str, str]
     raise ValueError(f"unknown layout {layout!r}")
 
 
-def build_filter(plates: list[dict], width: int, height: int) -> tuple[str, str]:
+def build_filter(plates: list[dict], width: int, height: int, moves: list[dict] | None = None) -> tuple[str, str]:
     chains, base = [], "0:v"
+    if moves:
+        chains.append(f"[0:v]{motion_filter(moves, width, height)}[mv]")
+        base = "mv"
     for i, plate in enumerate(plates, start=1):
         scale, x, y = plate_geometry(plate, width, height)
         chains.append(f"[{i}:v]setpts=PTS-STARTPTS+{plate['start']}/TB,{scale},format=yuva420p[p{i}]")
@@ -80,11 +74,11 @@ def build_filter(plates: list[dict], width: int, height: int) -> tuple[str, str]
     return ";".join(chains), f"[{base}]"
 
 
-def composite(cut: str, edl: Edl, plates: list[dict], output: str) -> None:
-    if not plates:
+def composite(cut: str, edl: Edl, plates: list[dict], output: str, moves: list[dict] | None = None) -> None:
+    if not plates and not moves:
         run(["-i", cut, "-c", "copy", output])
         return
-    graph, out_label = build_filter(plates, edl.width, edl.height)
+    graph, out_label = build_filter(plates, edl.width, edl.height, moves)
     inputs = ["-i", cut]
     for plate in plates:
         inputs += ["-i", plate["file"]]
@@ -98,14 +92,19 @@ def main() -> None:
     parser.add_argument("edl")
     parser.add_argument("plates")
     parser.add_argument("output")
+    parser.add_argument("--motion", help="motion.json from motion-designer")
     args = parser.parse_args()
 
     edl = load_edl(args.edl)
     plates, warnings = resolve_timing(json.loads(Path(args.plates).read_text())["plates"], edl)
+    moves = []
+    if args.motion:
+        moves, move_warnings = edl.place(json.loads(Path(args.motion).read_text())["moves"])
+        warnings += move_warnings
     for warning in warnings:
         print(f"warning: {warning}", file=sys.stderr)
-    composite(args.cut, edl, plates, args.output)
-    print(json.dumps({"placed": plates, "warnings": warnings}, indent=2))
+    composite(args.cut, edl, plates, args.output, moves)
+    print(json.dumps({"placed": plates, "moves": moves, "warnings": warnings}, indent=2))
 
 
 if __name__ == "__main__":

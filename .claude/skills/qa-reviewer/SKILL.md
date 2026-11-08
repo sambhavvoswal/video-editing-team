@@ -15,7 +15,8 @@ upstream was done right. Measure the render, don't re-read the plan.
 
 1. Spec check:
    `python scripts/qa.py output/final.mp4 [config/qa_spec.reel.json] > project/qa_report.json`
-   This checks duration, resolution and loudness, and reports three ways the
+   This checks duration, resolution, loudness and true peak (a music swell
+   or stacked SFX hit that clips), and reports three ways the
    picture can be structurally wrong:
    - `flash_frames_at` - a shot lasting 2 frames or less, almost always a
      stray frame at a plate edge or a cut.
@@ -27,13 +28,17 @@ upstream was done right. Measure the render, don't re-read the plan.
    ±0.5 s. A deliberate flash (a glitch transition in the style doc) or a
    held end card can stay if you say so in the report. Anything else goes
    back to the skill that owns it: a frozen span to `a-cut`, a stray frame to
-   `composite` or `motion-plates`.
+   `composite` or `motion-plates`, a clipped peak to `audio-expert` or
+   `sound-designer`.
 3. Visual review: `watch` the whole render at 2 fps and check it against
    `project/storyboard.md` and `project/safe_zones.json`:
    - every planned plate appears, on its word, in its layout;
    - no text or graphic covers the face;
    - captions are readable and don't collide with plates;
-   - no doubled or chopped words at cuts (compare against the transcript).
+   - no doubled or chopped words at cuts (compare against the transcript);
+   - every planned move lands on its word and keeps the face in frame;
+   - every cue in `project/sfx.json` sits on its plate, move or word, and the
+     music swells between lines rather than over them.
 4. Length check: compare the render's duration against
    `project/edl.json`. If they disagree by more than a frame or two per cut,
    the cut doesn't match its plan and every graphic after the gap is in the

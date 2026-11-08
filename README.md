@@ -3,8 +3,9 @@
 A video-editing team built from Claude Skills. Each skill is one specialist
 role; a `director` skill runs them in order and stops at review checkpoints.
 The media work happens in external tools: `ffmpeg`/`ffprobe` for cutting,
-compositing, analysis and rendering; OpenAI transcription for word-timed
-transcripts; and HyperFrames or Remotion for motion graphics.
+compositing, mixing, analysis and rendering; local Whisper (or OpenAI's API)
+for word-timed transcripts from the audio; and HyperFrames or Remotion for
+motion graphics.
 
 The workflow is distilled from five creators' videos on editing with Claude.
 [REFERENCES.md](REFERENCES.md) shows which idea came from whom, with
@@ -13,28 +14,30 @@ timestamps, and where it lives in this repo.
 ## How it works
 
 Claude can't watch video, so it sees through **contact sheets** of sampled
-frames (`watch`) plus a **word-timed transcript** and **loudness**. The edit is
-built as two parts that come together at the end:
+frames (`watch`) plus a **word-timed transcript** and **loudness**. The edit
+runs in four phases; everything inside a phase runs in parallel:
 
 ```
-footage ─► ingest ─► a-cut ──────────────────────────────┐
-              │        (best takes, handles, frame-accurate)│
-              └► style-learner ─► story-editor ─► take-geometry ─► motion-plates
-                 (styles/*.md)    (storyboard)    (keep off face)  (HyperFrames/Remotion)
-                                                                    │
-            qa-reviewer ◄─ color-audio ◄─ caption-editor ◄─ composite ◄┘
+1 prep    style-learner / creator-clone  ║  ingest  ║  transcript-reader
+2 plan    a-cut + gate 1 (picture lock)  ║  story-editor  ║  audio-expert: pick track, beats
+3 build   take-geometry → motion-plates  ║  motion-designer  ║  audio-expert: fit + duck  ║  sound-designer
+4 merge   composite → caption-editor     ║  mix.py (voice + music + SFX)
+          └──────────► color-audio (grade + master) ► qa-reviewer (gate 2)
 ```
 
-Graphics are anchored to the **spoken word** (its source timestamp), not to a
-timeline position, so re-cutting and re-running `composite` moves every
-graphic with its word.
+Plates, camera moves, music ducking and sound effects are all anchored to the
+**spoken word** (its source timestamp), not to a timeline position. That is
+what lets the four build lanes run at once without waiting on each other -
+they share one map, `edl.json` - and it means re-cutting and re-running the
+renders moves every graphic, move and sound with its word.
 
 ## The team
 
 | Skill | Role | Main output |
 |---|---|---|
 | `director` | Runs the pipeline, scopes the job, owns the checkpoints | `project/brief.md` |
-| `ingest` | Metadata, word-timed transcript, first look at frames | `project/metadata.json`, `project/transcript.json` |
+| `ingest` | Metadata, first look at frames | `project/metadata.json` |
+| `transcript-reader` | Word-timed transcript from the audio (local Whisper), onsets snapped; reads hook, pauses, fillers, emphasis | `project/transcript.json`, `project/reading.json` |
 | `watch` | Contact sheets (optionally gridded) so Claude can see | `project/watch/<name>/sheet_*.png` |
 | `style-learner` | Learns a style from a reference video or images, proves it with test stills | `styles/<name>.md` |
 | `creator-clone` | Builds a measured, mixable profile from a creator's feed; blends several | `styles/<name>.json` |
@@ -42,10 +45,13 @@ graphic with its word.
 | `story-editor` | Line-by-line storyboard: anchor word, visual, layout | `project/storyboard.md` |
 | `take-geometry` | Where the face is, per segment, on a 4x4 grid | `project/safe_zones.json` |
 | `motion-plates` | 3–8 s transparent plates, previewed as stills first | `plates/*.mov`, `project/plates.json` |
-| `composite` | Places plates over the A-cut at their words | `output/composited.mp4` |
+| `motion-designer` | Punch-ins, pushes and shakes on the cut itself, anchored to words | `project/motion.json` |
+| `audio-expert` | Picks the music, finds its beats, starts it so emphasis lands on beats, ducks it under the voice | `project/beats.json`, `project/music.wav` |
+| `sound-designer` | SFX cue sheet anchored to the storyboard's words, one SFX stem | `project/sfx.json`, `project/sfx.wav` |
+| `composite` | Applies the moves, then places plates over the A-cut at their words | `output/composited.mp4` |
 | `caption-editor` | Captions retimed through the cut, sentence or word-by-word | `output/captioned.mp4` |
-| `color-audio` | Previewed restrained grade, -16 LUFS loudness | `output/final.mp4` |
-| `qa-reviewer` | Spec, flash frames, frozen picture, A/V drift, frame-by-frame visual review | `project/qa_report.json` |
+| `color-audio` | Mixes voice + music + SFX (`mix.py`), previewed restrained grade, -16 LUFS master | `project/mix.wav`, `output/final.mp4` |
+| `qa-reviewer` | Spec, true peak, flash frames, frozen picture, A/V drift, frame-by-frame visual review | `project/qa_report.json` |
 
 ## Two gates
 
@@ -59,8 +65,10 @@ An edit is checked twice, by the two stages that can see different things:
    in the wrong place with nothing to flag it. `a-cut` is the last stage holding
    the sources, so it is the only one that can catch this. `assemble` enforces
    the check itself and confirms the rendered file is the planned length.
+   After a re-cut, `verify.py --cues` also fails any plate, move or sound
+   effect whose anchor word was cut, rather than letting it drop quietly.
 2. **QA, after rendering.** `scripts/qa.py` measures the finished file cold, with
-   no reference to the plan: duration, resolution, loudness, flash frames,
+   no reference to the plan: duration, resolution, loudness, true peak, flash frames,
    `frozen_spans` (picture stopped while the file plays on) and
    `audio_minus_video_seconds`.
 
@@ -74,8 +82,13 @@ macOS / Linux:
 ```bash
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
-cp .env.example .env   # fill in OPENAI_API_KEY
+cp .env.example .env   # only for --engine openai: fill in OPENAI_API_KEY
 ```
+
+Transcription runs locally with Whisper: `pip install openai-whisper` (it
+pulls in PyTorch, so it lives outside `requirements.txt`). Run
+`transcribe.py` with whichever Python has it. Without Whisper, set
+`OPENAI_API_KEY` and it uses the API instead.
 
 Windows (PowerShell). A venv puts its activate script in `Scripts\`, not
 `bin\`, so the line above fails with "No such file or directory":
@@ -83,7 +96,7 @@ Windows (PowerShell). A venv puts its activate script in `Scripts\`, not
 ```powershell
 python -m venv .venv; .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
-copy .env.example .env   # fill in OPENAI_API_KEY
+copy .env.example .env   # only for --engine openai
 ```
 
 On Git Bash use `source .venv/Scripts/activate` instead.
@@ -103,18 +116,29 @@ In Claude Code, put footage in `footage/` and ask for an edit; `director`
 takes it from there. To run steps by hand:
 
 ```bash
+# 1 prep
 python scripts/probe.py footage/take1.mp4 > project/metadata.json
-python scripts/transcribe.py footage/take1.mp4 > project/transcript.json
 python scripts/watch.py footage/take1.mp4 project/watch/raw --fps 1
+python scripts/transcribe.py footage/take1.mp4 --language en > project/transcript.json
+python scripts/read_transcript.py project/transcript.json > project/reading.json
+# 2 plan
 python scripts/takes.py project/transcript.json footage/take1.mp4 --loudness
 python scripts/verify.py project/edl.json              # gate 1, exits non-zero on a bad EDL
 python scripts/assemble.py project/edl.json output/a_cut.mp4
+python scripts/beats.py music/track.mp3 > project/beats.json
+# 3 build (four lanes, in parallel)
 python scripts/watch.py output/a_cut.mp4 project/watch/geometry --grid
 # motion-plates: build plates/*.mov and project/plates.json with HyperFrames/Remotion
-python scripts/composite.py output/a_cut.mp4 project/edl.json project/plates.json output/composited.mp4
+python scripts/motion.py project/edl.json project/motion.json --preview output/a_cut.mp4 project/motion_preview.png
+python scripts/beats.py music/track.mp3 --align project/edl.json project/reading.json > project/beats.json
+python scripts/music.py music/track.mp3 project/edl.json project/transcript.json project/music.wav --start <suggested_start>
+python scripts/sfx.py project/edl.json project/sfx.json project/sfx.wav
+# 4 merge (picture and sound in parallel)
+python scripts/composite.py output/a_cut.mp4 project/edl.json project/plates.json output/composited.mp4 --motion project/motion.json
 python scripts/captions.py project/transcript.json project/edl.json output/composited.mp4 output/captioned.mp4 --words 3
+python scripts/mix.py output/a_cut.mp4 project/mix.wav --music project/music.wav --sfx project/sfx.wav
 python scripts/color_audio.py output/captioned.mp4 project/grade_preview.png --preview
-python scripts/color_audio.py output/captioned.mp4 output/final.mp4
+python scripts/color_audio.py output/captioned.mp4 output/final.mp4 --audio project/mix.wav
 python scripts/qa.py output/final.mp4 > project/qa_report.json   # config/qa_spec.reel.json for 1080x1920
 ```
 
@@ -122,9 +146,10 @@ python scripts/qa.py output/final.mp4 > project/qa_report.json   # config/qa_spe
 
 ```
 .claude/skills/   one SKILL.md per team role
-scripts/          the tools the skills call (edl, media, watch, silence, takes, verify,
-                  assemble, scene_stats, composite, captions, color_audio, qa, probe,
-                  transcribe, style_probe, style_mix)
+scripts/          the tools the skills call (edl, media, audio, watch, silence, takes, verify,
+                  assemble, scene_stats, composite, motion, captions, beats, music, sfx,
+                  mix, color_audio, qa, probe, transcribe, read_transcript, style_probe,
+                  style_mix)
 config/           brief template, QA specs (16:9 and reel), example EDL
 styles/           learned style docs (+ _template.md)
 footage/ project/ plates/ output/   working media and state; dirs are tracked, contents gitignored

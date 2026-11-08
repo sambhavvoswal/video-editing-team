@@ -8,11 +8,17 @@ silently wrong.
 
 Nothing downstream can tell this happened: the only evidence is the length of a
 file nobody re-reads. So ask the sources first.
+
+With --cues, it also checks every cue sheet built against an earlier cut
+(plates.json, motion.json, sfx.json): a re-cut that removes a cue's anchor
+word would otherwise drop that plate, move or sound with only a warning.
 """
 from __future__ import annotations
 
+import argparse
 import json
 import sys
+from pathlib import Path
 
 from edl import Edl, load_edl
 from media import probe
@@ -54,15 +60,26 @@ def check_edl(edl: Edl, margin: float = 0.05) -> list[str]:
     return problems
 
 
+def check_cues(edl: Edl, cue_files: list[str]) -> list[str]:
+    """Cues whose anchor word no longer survives the cut."""
+    problems = []
+    for path in cue_files:
+        data = json.loads(Path(path).read_text())
+        cues = data.get("plates") or data.get("moves") or data.get("cues") or []
+        _, warnings = edl.place(cues)
+        problems += [f"{path}: {w}" for w in warnings]
+    return problems
+
+
 def require(edl: Edl, margin: float = 0.05) -> None:
     """Raise before a frame is encoded, rather than ship a quiet mismatch."""
     if problems := check_edl(edl, margin):
         raise ValueError("EDL does not fit its sources:\n  " + "\n  ".join(problems))
 
 
-def report(edl: Edl, margin: float = 0.05) -> dict:
+def report(edl: Edl, margin: float = 0.05, cue_files: list[str] | None = None) -> dict:
     infos = {c.source: source_info(c.source) for c in edl.clips}
-    problems = check_edl(edl, margin)
+    problems = check_edl(edl, margin) + check_cues(edl, cue_files or [])
     return {
         "clips": len(edl.clips),
         "edl_duration_seconds": round(edl.total_duration, 3),
@@ -75,11 +92,12 @@ def report(edl: Edl, margin: float = 0.05) -> dict:
 
 
 if __name__ == "__main__":
-    if len(sys.argv) < 2:
-        print("usage: verify.py <edl.json> [margin_seconds]", file=sys.stderr)
-        raise SystemExit(1)
-    margin = float(sys.argv[2]) if len(sys.argv) > 2 else 0.05
-    result = report(load_edl(sys.argv[1]), margin)
+    parser = argparse.ArgumentParser(description="Check an EDL (and its cue sheets) before rendering.")
+    parser.add_argument("edl")
+    parser.add_argument("margin", nargs="?", type=float, default=0.05, help="seconds kept clear of a source's end")
+    parser.add_argument("--cues", nargs="+", default=[], help="plates.json / motion.json / sfx.json to re-check")
+    args = parser.parse_args()
+    result = report(load_edl(args.edl), args.margin, args.cues)
     json.dump(result, sys.stdout, indent=2)
     print()
     raise SystemExit(0 if result["passed"] else 1)
