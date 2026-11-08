@@ -95,6 +95,10 @@ the cutting. Say so when that is the case.
 - `styles/<creator>.md` - prose, from `styles/_template.md` conventions.
   State the scene threshold used and what is a guess.
 
+Profiles and the reels they were measured from stay local: `styles/` (except
+the template) and `reference/` are gitignored. Never commit or push a
+creator's profile; it's their style, not the repo's.
+
 Honour `caveats` in the JSON. Two recur:
 - **Integrated LUFS is identical on every Instagram clip** (-14.1). That is the
   platform's normalisation, not the creator's mix. Use loudness range and true

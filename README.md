@@ -151,7 +151,7 @@ scripts/          the tools the skills call (edl, media, audio, watch, silence, 
                   mix, color_audio, qa, probe, transcribe, read_transcript, style_probe,
                   style_mix)
 config/           brief template, QA specs (16:9 and reel), example EDL
-styles/           learned style docs (+ _template.md)
+styles/           learned style docs, local only (gitignored); _template.md ships
 footage/ project/ plates/ output/   working media and state; dirs are tracked, contents gitignored
 tests/            unit tests + ffmpeg integration tests on generated media
 ```

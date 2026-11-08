@@ -15,3 +15,10 @@ project/*
 !project/.gitkeep
 plates/*
 !plates/.gitkeep
+
+# Creator profiles and their downloaded reels stay on this machine. A style
+# clone of a real creator is their work, not ours to publish; only the
+# generic tools (style_probe, style_mix, creator-clone) and the template ship.
+styles/*
+!styles/_template.md
+reference/
