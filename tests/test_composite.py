@@ -51,7 +51,10 @@ class TestGeometry(unittest.TestCase):
         self.assertEqual(out, "[v2]")
         self.assertIn("[0:v][p1]overlay", graph)
         self.assertIn("[v1][p2]overlay", graph)
-        self.assertIn("enable='between(t,3,4)'", graph)
+        self.assertIn("enable='gte(t,3)*lt(t,4)'", graph)
+        # Held to the end of its window, never passed through early.
+        self.assertIn("eof_action=repeat", graph)
+        self.assertNotIn("eof_action=pass", graph)
 
 
 if __name__ == "__main__":

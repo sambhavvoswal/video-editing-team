@@ -47,6 +47,15 @@ class TestCuesFollowTheCut(unittest.TestCase):
         self.assertEqual([c["text"] for c in cues], ["one two three", "four", "five"])
         self.assertAlmostEqual(cues[2]["start"], 2.2)
 
+    def test_word_cues_break_at_sentence_ends_with_no_pause(self):
+        edl = Edl(clips=[Clip("a.mp4", 0, 3)])
+        transcript = {"files": [{"source": "a.mp4", "segments": [], "words": [
+            {"start": 0.0, "end": 0.3, "word": " do"}, {"start": 0.3, "end": 0.6, "word": " things."},
+            {"start": 0.6, "end": 0.9, "word": " But"}, {"start": 0.9, "end": 1.2, "word": " why?"},
+            {"start": 1.2, "end": 1.5, "word": " Then"}]}]}
+        cues = word_cues(transcript, edl, max_words=3)
+        self.assertEqual([c["text"].split() for c in cues], [["do", "things."], ["But", "why?"], ["Then"]])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -68,8 +68,12 @@ def build_filter(plates: list[dict], width: int, height: int, moves: list[dict] 
     for i, plate in enumerate(plates, start=1):
         scale, x, y = plate_geometry(plate, width, height)
         chains.append(f"[{i}:v]setpts=PTS-STARTPTS+{plate['start']}/TB,{scale},format=yuva420p[p{i}]")
-        chains.append(f"[{base}][p{i}]overlay=x={x}:y={y}:eof_action=pass:"
-                      f"enable='between(t,{plate['start']},{plate['end']})'[v{i}]")
+        # The window, not the plate's own length, decides what's on screen: a plate's
+        # stream ends at its last frame, which can fall a frame short of an off-grid
+        # end, so hold that frame (repeat) rather than flash the picture underneath
+        # (pass). Half-open so a plate starting where another ends takes that frame.
+        chains.append(f"[{base}][p{i}]overlay=x={x}:y={y}:eof_action=repeat:"
+                      f"enable='gte(t,{plate['start']})*lt(t,{plate['end']})'[v{i}]")
         base = f"v{i}"
     return ";".join(chains), f"[{base}]"
 

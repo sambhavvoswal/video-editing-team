@@ -32,6 +32,16 @@ Use whichever the user has installed:
 3. Render each plate with transparency so the speaker shows through:
    ProRes 4444 `.mov` (`-c:v prores_ks -profile:v 4444 -pix_fmt yuva444p10le`
    when converting a PNG sequence with ffmpeg). Save to `plates/`.
+   For a plate drawn in ffmpeg itself (typed text, a button, a title), put
+   `format=rgba` *inside* the `-f lavfi` colour source, or the plate comes
+   out opaque and covers the whole picture (QA then reports it as frozen
+   frames). The source defaults to yuv420p, which drops the alpha before any
+   later `-vf format=rgba` sees it:
+   ```bash
+   ffmpeg -f lavfi -i "color=c=black@0.0:s=1080x1920:r=30:d=3,format=rgba" \
+     -vf "drawtext=..." -c:v prores_ks -profile:v 4444 -pix_fmt yuva444p10le plates/04_title.mov
+   ```
+   Check one frame's corner alpha is 0 before compositing.
 4. Write `project/plates.json`, with timing taken from the anchor word's
    *source* timestamp in the transcript, not a timeline position:
    ```json

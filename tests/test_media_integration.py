@@ -74,6 +74,19 @@ class TestMediaPipeline(unittest.TestCase):
         assemble(str(edl_path), str(out))
         self.assertAlmostEqual(duration(str(out)), 3.0, delta=2 / FPS + 0.03)
 
+    def test_assemble_starts_picture_and_sound_together_on_the_frame_grid(self):
+        # Per-segment AAC priming used to push the picture to 0.0213s: 21 ms late, off-grid.
+        edl = Edl([Clip(str(self.source), 0.5, 1.5), Clip(str(self.source), 2.0, 3.0)], fps=FPS, width=W, height=H)
+        edl_path, out = self.dir / "edl_grid.json", self.dir / "cut_grid.mp4"
+        save_edl(edl, edl_path)
+        assemble(str(edl_path), str(out))
+        starts = subprocess.run(
+            ["ffprobe", "-v", "error", "-show_entries", "stream=codec_type,start_time", "-of", "json", str(out)],
+            capture_output=True, text=True, check=True,
+        ).stdout
+        for stream in json.loads(starts)["streams"]:
+            self.assertAlmostEqual(float(stream["start_time"]), 0.0, delta=0.001, msg=stream["codec_type"])
+
     def test_composite_shows_plate_only_in_its_window(self):
         edl = Edl([Clip(str(self.source), 0, 6)], fps=FPS, width=W, height=H)
         out = self.dir / "composited.mp4"
@@ -83,6 +96,24 @@ class TestMediaPipeline(unittest.TestCase):
         self.assertLess(mean_abs_diff(gray_frame(self.source, 1.0), gray_frame(out, 1.0)), 4)
         self.assertGreater(mean_abs_diff(gray_frame(self.source, 3.0), gray_frame(out, 3.0)), 8)
         self.assertLess(mean_abs_diff(gray_frame(self.source, 5.0), gray_frame(out, 5.0)), 4)
+
+    def test_back_to_back_plates_never_flash_the_picture_between_them(self):
+        # Off-grid starts, as Edl.place() produces after rounding to the millisecond.
+        red, blue = self.dir / "red.mp4", self.dir / "blue.mp4"
+        for path, colour in ((red, "red"), (blue, "blue")):
+            run(["-f", "lavfi", "-i", f"color=c={colour}:s={W}x{H}:r={FPS}:d=1",
+                 "-c:v", "libx264", "-pix_fmt", "yuv420p", str(path)])
+        edl = Edl([Clip(str(self.source), 0, 4)], fps=FPS, width=W, height=H)
+        out = self.dir / "joined_plates.mp4"
+        composite(str(self.source), edl, [{"file": str(red), "start": 1.017, "end": 2.017, "layout": "full"},
+                                          {"file": str(blue), "start": 2.017, "end": 3.017, "layout": "full"}],
+                  str(out))
+        rgb = subprocess.run(["ffmpeg", "-v", "error", "-i", str(out), "-vf", "scale=1:1",
+                              "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], capture_output=True, check=True).stdout
+        frames = [rgb[i:i + 3] for i in range(0, len(rgb), 3)]
+        covered = frames[round(1.017 * FPS) + 1: round(3.017 * FPS)]
+        uncovered = [i for i, (r, g, b) in enumerate(covered) if not (r > 200 or b > 200)]
+        self.assertEqual(uncovered, [], "picture showed through between the plates")
 
     def test_flash_frame_is_detected(self):
         flashy = self.dir / "flash.mp4"

@@ -12,6 +12,11 @@ from verify import require
 
 VIDEO_CODEC = ["-c:v", "libx264", "-crf", "18", "-preset", "veryfast", "-pix_fmt", "yuv420p"]
 AUDIO_CODEC = ["-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-ac", "2"]
+# Segments carry PCM, and AAC is encoded once over the joined cut. A per-segment
+# AAC encode adds 1024 samples of encoder priming (21.3 ms at 48 kHz), and the
+# concat demuxer makes room for them by starting the video at 0.0213 s. That's
+# 21 ms off the frame grid every anchor is placed on.
+SEGMENT_AUDIO = ["-c:a", "pcm_s16le", "-ar", "48000", "-ac", "2"]
 
 
 def conform_filter(width: int, height: int, fps: int) -> str:
@@ -28,7 +33,7 @@ def render_segment(clip, edl, out: Path) -> None:
         args += ["-f", "lavfi", "-t", str(clip.duration), "-i", "anullsrc=r=48000:cl=stereo"]
         audio_map = "1:a:0"
     run([*args, "-map", "0:v:0", "-map", audio_map, "-vf", conform_filter(edl.width, edl.height, edl.fps),
-         *VIDEO_CODEC, *AUDIO_CODEC, "-t", str(clip.duration), str(out)])
+         *VIDEO_CODEC, *SEGMENT_AUDIO, "-t", str(clip.duration), str(out)])
 
 
 def assemble(edl_path: str, output_path: str, margin: float = 0.05) -> None:
@@ -38,14 +43,14 @@ def assemble(edl_path: str, output_path: str, margin: float = 0.05) -> None:
         workdir = Path(tmp)
         segments = []
         for i, clip in enumerate(edl.clips):
-            segment = workdir / f"segment_{i:03d}.mp4"
+            segment = workdir / f"segment_{i:03d}.mkv"
             render_segment(clip, edl, segment)
             segments.append(f"file '{segment.resolve()}'")
         concat = workdir / "concat.txt"
         concat.write_text("\n".join(segments))
         subprocess.run(
             ["ffmpeg", "-y", "-hide_banner", "-loglevel", "error", "-f", "concat", "-safe", "0",
-             "-i", str(concat), "-c", "copy", "-movflags", "+faststart", output_path],
+             "-i", str(concat), "-c:v", "copy", *AUDIO_CODEC, "-movflags", "+faststart", output_path],
             check=True,
         )
     # Close the loop: the gate above trusts ffprobe's view of the sources, so

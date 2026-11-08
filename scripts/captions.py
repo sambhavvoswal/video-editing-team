@@ -31,8 +31,11 @@ def segment_cues(transcript: dict, edl: Edl) -> list[dict]:
     return sorted(cues, key=lambda c: c["start"])
 
 
+SENTENCE_END = (".", "?", "!", "…")
+
+
 def word_cues(transcript: dict, edl: Edl, max_words: int = 3, max_gap: float = 0.35) -> list[dict]:
-    """Short punchy cues of a few words, broken early at pauses or cut points."""
+    """Short punchy cues of a few words, broken early at pauses, cut points or sentence ends."""
     words = []
     for f in transcript["files"]:
         words += edl.retime(f["words"], f["source"], min_len=0.0)
@@ -40,13 +43,16 @@ def word_cues(transcript: dict, edl: Edl, max_words: int = 3, max_gap: float = 0
     cues: list[dict] = []
     for w in words:
         cue = cues[-1] if cues else None
-        if cue and cue["count"] < max_words and w["start"] - cue["end"] <= max_gap:
+        # Timing alone runs a cue across a full stop ("do things. But"), when a fast talker leaves no pause.
+        if cue and not cue["closed"] and cue["count"] < max_words and w["start"] - cue["end"] <= max_gap:
             cue["text"] += " " + w["word"]
             cue["end"] = w["end"]
             cue["count"] += 1
         else:
-            cues.append({"start": w["start"], "end": w["end"], "text": w["word"], "count": 1})
-    return [{k: v for k, v in c.items() if k != "count"} for c in cues]
+            cue = {"start": w["start"], "end": w["end"], "text": w["word"], "count": 1}
+            cues.append(cue)
+        cue["closed"] = w["word"].strip().endswith(SENTENCE_END)
+    return [{k: v for k, v in c.items() if k not in ("count", "closed")} for c in cues]
 
 
 def _filter_path(path: str) -> str:
