@@ -40,7 +40,7 @@ renders moves every graphic, move and sound with its word.
 | `transcript-reader` | Word-timed transcript from the audio (local Whisper), onsets snapped; reads hook, pauses, fillers, emphasis | `project/transcript.json`, `project/reading.json` |
 | `watch` | Contact sheets (optionally gridded) so Claude can see | `project/watch/<name>/sheet_*.png` |
 | `style-learner` | Learns a style from a reference video or images, proves it with test stills | `styles/<name>.md` |
-| `creator-clone` | Builds a measured, mixable profile from a creator's feed; blends several | `styles/<name>.json` |
+| `creator-clone` | Builds a measured, mixable profile from a creator's feed, asks which parts you like, then clones only those; can blend several creators | `styles/<name>.json`, `styles/<name>.picks.json` |
 | `a-cut` | Silences, false starts, retakes out; best take per line; handles. Verifies the EDL against the sources before rendering | `project/edl.json`, `project/takes.md`, `output/a_cut.mp4` |
 | `story-editor` | Line-by-line storyboard: anchor word, visual, layout | `project/storyboard.md` |
 | `take-geometry` | Where the face is, per segment, on a 4x4 grid | `project/safe_zones.json` |
