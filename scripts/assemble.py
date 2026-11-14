@@ -32,8 +32,13 @@ def render_segment(clip, edl, out: Path) -> None:
     else:
         args += ["-f", "lavfi", "-t", str(clip.duration), "-i", "anullsrc=r=48000:cl=stereo"]
         audio_map = "1:a:0"
+    # -t alone sometimes lets one extra frame through (the boundary frame's pts is
+    # k/fps in floating point), which shifts every later cut a frame late while the
+    # EDL's timeline does not move: moves and plates then flash at those cuts.
+    # The video gets exactly the clip's frame count; the audio keeps -t.
+    frames = max(1, round(clip.duration * edl.fps))
     run([*args, "-map", "0:v:0", "-map", audio_map, "-vf", conform_filter(edl.width, edl.height, edl.fps),
-         *VIDEO_CODEC, *SEGMENT_AUDIO, "-t", str(clip.duration), str(out)])
+         *VIDEO_CODEC, *SEGMENT_AUDIO, "-frames:v", str(frames), "-t", str(clip.duration), str(out)])
 
 
 def assemble(edl_path: str, output_path: str, margin: float = 0.05) -> None:

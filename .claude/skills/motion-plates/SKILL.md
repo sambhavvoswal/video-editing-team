@@ -50,6 +50,11 @@ Use whichever the user has installed:
                 "lead": 0.1, "duration": 3.5}]}
    ```
    Re-cutting later moves the plate with its word automatically.
+5. For a reel, check the plates against the apps' UI before compositing:
+   `python scripts/ui_zones.py project/edl.json --plates project/plates.json`.
+   Titles and type belong below the top bar (about 11% of the height), above
+   the caption block (bottom 20%) and left of the button rail (right 11-14%,
+   lower half). `config/ui_zones.json` has the exact zones per app.
 
 Keep animation tied to speech: entrances land on the anchor word, and
 emphasis words get a beat (a zoom, highlight or scale pop).

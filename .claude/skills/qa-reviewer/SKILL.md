@@ -24,13 +24,42 @@ upstream was done right. Measure the render, don't re-read the plan.
      a clip that outran its source looks like once rendered. A held end card
      is the one legitimate cause; anything mid-film is a fault.
    - `audio_minus_video_seconds` - sound running past the end of the picture.
+
+   For a reel, also pass the overlay layers so `ui_zones_clear` is checked:
+   ```
+   python scripts/qa.py output/final.mp4 config/qa_spec.reel.json \
+     --edl project/edl.json --plates project/plates.json \
+     --captions output/captioned.srt --caption-style "<the burn-in style>"
+   ```
+   It fails any text or graphic that sits where Instagram, YouTube or TikTok
+   paint their own UI: the top bar, the username/caption/audio block at the
+   bottom, and the like/comment/share rail on the right. Items are measured
+   by their visible pixels (plate alpha, captions rendered with their style),
+   so a full-frame transparent plate counts only where its type is. `warn`
+   hits sit in the conservative margin; mention them, don't fail on them.
+   The same layers drive three more checks:
+   - `no_caption_plate_collisions` - a caption's pixels land on a plate's
+     (`ui_zones.collisions` gives the span and box). One of the two is
+     unreadable there; move the caption or the plate.
+   - `hook_text_ok` - some title, type or caption is on screen by
+     `hook_text_by_seconds`. Most viewers scroll with the sound off.
+   - `captions_readable` - `ui_zones.captions.issues`. Fails: font under
+     2.5% of the frame height, more than 2 drawn lines, contrast under 3:1
+     (against the box or a 2 px+ stroke if the style has one, else the
+     render around the caption). Warns: over 32 characters a line, over 25
+     characters a second, a cue up under 0.3 s.
+   Without the layers the report says what was "not checked" in `warnings`;
+   that is not a pass.
 2. Inspect each flagged time by running `watch` at the video's own fps over
    ±0.5 s. A deliberate flash (a glitch transition in the style doc) or a
    held end card can stay if you say so in the report. Anything else goes
    back to the skill that owns it: a frozen span to `a-cut`, a stray frame to
    `composite` or `motion-plates`, a clipped peak to `audio-expert` or
-   `sound-designer`.
-3. Visual review: `watch` the whole render at 2 fps and check it against
+   `sound-designer`, a UI-zone hit to `motion-plates` (a plate) or
+   `caption-editor` (captions).
+3. Visual review: `watch` the whole render at 2 fps (with
+   `--zones instagram,youtube,tiktok` for a reel: red is always under the
+   app's UI, yellow is the conservative margin) and check it against
    `project/storyboard.md` and `project/safe_zones.json`:
    - every planned plate appears, on its word, in its layout;
    - no text or graphic covers the face;

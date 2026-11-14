@@ -1,0 +1,24 @@
+{
+  "_about": [
+    "Where each app's own UI sits over a 9:16 video, as [x0, y0, x1, y1] fractions of the frame.",
+    "fail: the app's UI is always there (status/search bar, username + caption + audio, the like/comment/share rail).",
+    "warn: the conservative margin published guides ask for (e.g. Meta's 14% top / 35% bottom).",
+    "Nobody publishes official pixel specs and guides disagree, so these are estimates checked against",
+    "several guides in Nov 2026. Edit them here when an app moves its UI; every check reads this file."
+  ],
+  "instagram": {
+    "top":    {"fail": [0, 0, 1, 0.11],      "warn": [0, 0, 1, 0.14]},
+    "bottom": {"fail": [0, 0.80, 1, 1],      "warn": [0, 0.65, 1, 1]},
+    "right":  {"fail": [0.89, 0.50, 1, 1],   "warn": [0.85, 0.40, 1, 1]}
+  },
+  "youtube": {
+    "top":    {"fail": [0, 0, 1, 0.08],      "warn": [0, 0, 1, 0.15]},
+    "bottom": {"fail": [0, 0.78, 1, 1],      "warn": [0, 0.65, 1, 1]},
+    "right":  {"fail": [0.86, 0.45, 1, 1],   "warn": [0.82, 0.35, 1, 1]}
+  },
+  "tiktok": {
+    "top":    {"fail": [0, 0, 1, 0.07],      "warn": [0, 0, 1, 0.125]},
+    "bottom": {"fail": [0, 0.81, 1, 1],      "warn": [0, 0.66, 1, 1]},
+    "right":  {"fail": [0.87, 0.45, 1, 1],   "warn": [0.83, 0.35, 1, 1]}
+  }
+}
