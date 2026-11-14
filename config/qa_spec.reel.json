@@ -10,5 +10,18 @@
   "max_flash_frames": 2,
   "max_freeze_seconds": 0.5,
   "freeze_noise_db": -55,
-  "max_av_drift_seconds": 0.25
+  "max_av_drift_seconds": 0.25,
+  "ui_platforms": [
+    "instagram",
+    "youtube",
+    "tiktok"
+  ],
+  "ui_zone_min_cells": 4,
+  "hook_text_by_seconds": 1.0,
+  "caption_min_font_ratio": 0.025,
+  "caption_max_lines": 2,
+  "caption_min_contrast": 3.0,
+  "caption_max_chars_per_line": 32,
+  "caption_max_cps": 25,
+  "caption_min_seconds": 0.3
 }
