@@ -4,7 +4,7 @@ A video-editing team built from Claude Skills. Each skill is one specialist
 role; a `director` skill runs them in order and stops at review checkpoints.
 The media work happens in external tools: `ffmpeg`/`ffprobe` for cutting,
 compositing, mixing, analysis and rendering; local Whisper (or OpenAI's API)
-for word-timed transcripts from the audio; and HyperFrames or Remotion for
+for word-timed transcripts from the audio; and HyperFrames for
 motion graphics.
 
 The workflow is distilled from five creators' videos on editing with Claude.
@@ -44,7 +44,7 @@ renders moves every graphic, move and sound with its word.
 | `a-cut` | Silences, false starts, retakes out; best take per line; handles. Verifies the EDL against the sources before rendering | `project/edl.json`, `project/takes.md`, `output/a_cut.mp4` |
 | `story-editor` | Line-by-line storyboard: anchor word, visual, layout | `project/storyboard.md` |
 | `take-geometry` | Where the face is, per segment, on a 4x4 grid | `project/safe_zones.json` |
-| `motion-plates` | 3–8 s transparent plates, previewed as stills first | `plates/*.mov`, `project/plates.json` |
+| `motion-plates` | 3–8 s transparent plates built in HyperFrames, previewed as stills, rendered and alpha-checked by `plates.py` | `plates/*.mov`, `project/plates.json` |
 | `motion-designer` | Punch-ins, pushes and shakes on the cut itself, anchored to words | `project/motion.json` |
 | `audio-expert` | Picks the music, finds its beats, starts it so emphasis lands on beats, ducks it under the voice | `project/beats.json`, `project/music.wav` |
 | `sound-designer` | SFX cue sheet anchored to the storyboard's words, one SFX stem | `project/sfx.json`, `project/sfx.wav` |
@@ -107,8 +107,10 @@ You also need:
   (Windows). Open a new shell afterwards so the updated `PATH` is picked up;
   check with `ffmpeg -version`. Without it every script fails and the
   integration tests silently skip.
-- A motion-graphics framework: the HyperFrames plugin in Claude Code, or
-  Remotion (`npx create-video@latest`).
+- Node 22+ for HyperFrames, which renders the motion plates
+  (`npx hyperframes doctor` checks it; add its skills with
+  `npx skills add heygen-com/hyperframes`). Remotion produced identical
+  plates in a side-by-side test but isn't wired in; see the `motion-plates` skill.
 
 ## Running it
 
@@ -128,7 +130,9 @@ python scripts/assemble.py project/edl.json output/a_cut.mp4
 python scripts/beats.py music/track.mp3 > project/beats.json
 # 3 build (four lanes, in parallel)
 python scripts/watch.py output/a_cut.mp4 project/watch/geometry --grid
-# motion-plates: build plates/*.mov and project/plates.json with HyperFrames/Remotion
+# motion-plates: one HyperFrames project per plate in plates/src/, listed in project/plates.json
+python scripts/plates.py project/plates.json --stills                    # contact sheet for approval
+python scripts/plates.py project/plates.json --match output/a_cut.mp4   # render + alpha/length/fps check
 python scripts/motion.py project/edl.json project/motion.json --preview output/a_cut.mp4 project/motion_preview.png
 python scripts/beats.py music/track.mp3 --align project/edl.json project/reading.json > project/beats.json
 python scripts/music.py music/track.mp3 project/edl.json project/transcript.json project/music.wav --start <suggested_start>
@@ -149,7 +153,7 @@ python scripts/qa.py output/final.mp4 > project/qa_report.json   # config/qa_spe
 scripts/          the tools the skills call (edl, media, audio, watch, silence, takes, verify,
                   assemble, scene_stats, composite, motion, captions, beats, music, sfx,
                   mix, color_audio, qa, probe, transcribe, read_transcript, style_probe,
-                  style_mix)
+                  style_mix, plates, ui_zones, readability)
 config/           brief template, QA specs (16:9 and reel), example EDL
 styles/           learned style docs, local only (gitignored); _template.md ships
 footage/ project/ plates/ output/   working media and state; dirs are tracked, contents gitignored
@@ -164,3 +168,6 @@ python -m unittest discover -s tests
 
 The integration tests generate their own media with ffmpeg and are skipped if
 ffmpeg isn't installed.
+
+Rendering real plates through HyperFrames takes about 30 s, so those tests are
+opt-in: `RUN_HYPERFRAMES=1 python -m unittest tests.test_plates`.
