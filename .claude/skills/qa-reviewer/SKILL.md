@@ -52,7 +52,9 @@ upstream was done right. Measure the render, don't re-read the plan.
    that is not a pass.
 
    **Face.** Render the overlays alone, with alpha (for a captionated build:
-   `npx hyperframes render -c overlay.html --format mov --fps 5`; for plates,
+   `npx hyperframes render hf_overlay --format mov --fps 5 -o output/overlay.mov`; the
+   builder writes the overlay page as its own project, because a second root
+   composition next to `index.html` can double the audio; for plates,
    the plates and captions over a transparent canvas), then:
    ```
    python scripts/face_check.py output/overlay.mov project/face.json --camera project/camera.json > project/face_report.json
