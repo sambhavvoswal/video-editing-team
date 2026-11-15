@@ -43,7 +43,7 @@ renders moves every graphic, move and sound with its word.
 | `creator-clone` | Builds a measured, mixable profile from a creator's feed, asks which parts you like, then clones only those; can blend several creators | `styles/<name>.json`, `styles/<name>.picks.json` |
 | `a-cut` | Silences, false starts, retakes out; best take per line; handles. Verifies the EDL against the sources before rendering | `project/edl.json`, `project/takes.md`, `output/a_cut.mp4` |
 | `story-editor` | Line-by-line storyboard: anchor word, visual, layout | `project/storyboard.md` |
-| `take-geometry` | Where the face is, per segment, on a 4x4 grid | `project/safe_zones.json` |
+| `take-geometry` | Where the face is: a measured face track plus a 4x4 grid for hands and objects | `project/face.json`, `project/safe_zones.json` |
 | `motion-plates` | 3–8 s transparent plates built in HyperFrames, previewed as stills, rendered and alpha-checked by `plates.py` | `plates/*.mov`, `project/plates.json` |
 | `motion-designer` | Punch-ins, pushes and shakes on the cut itself, anchored to words | `project/motion.json` |
 | `audio-expert` | Picks the music, finds its beats, starts it so emphasis lands on beats, ducks it under the voice | `project/beats.json`, `project/music.wav` |
@@ -51,7 +51,8 @@ renders moves every graphic, move and sound with its word.
 | `composite` | Applies the moves, then places plates over the A-cut at their words | `output/composited.mp4` |
 | `caption-editor` | Captions retimed through the cut, sentence or word-by-word | `output/captioned.mp4` |
 | `color-audio` | Mixes voice + music + SFX (`mix.py`), previewed restrained grade, -16 LUFS master | `project/mix.wav`, `output/final.mp4` |
-| `qa-reviewer` | Spec, true peak, flash frames, frozen picture, A/V drift, frame-by-frame visual review | `project/qa_report.json` |
+| `qa-reviewer` | Spec, true peak, flash frames, frozen picture, A/V drift, graphics off the face, what it did *not* check, frame-by-frame visual review | `project/qa_report.json` |
+| `clip-finder` | Long video in: scored short-form candidates, then the picks cut to 9:16 with the crop following the face | `project/clips.json`, `output/clip_*.mp4` |
 
 ## Two gates
 
@@ -111,6 +112,11 @@ You also need:
   (`npx hyperframes doctor` checks it; add its skills with
   `npx skills add heygen-com/hyperframes`). Remotion produced identical
   plates in a side-by-side test but isn't wired in; see the `motion-plates` skill.
+- Optional, for face tracking (`face_track.py`, `face_check.py`, `reframe.py`):
+  `pip install opencv-python-headless` and OpenCV's YuNet model (MIT):
+  ```bash
+  curl -L -o models/face_detection_yunet_2023mar.onnx \n    https://github.com/opencv/opencv_zoo/raw/main/models/face_detection_yunet/face_detection_yunet_2023mar.onnx
+  ```
 
 ## Running it
 
@@ -129,6 +135,7 @@ python scripts/verify.py project/edl.json              # gate 1, exits non-zero 
 python scripts/assemble.py project/edl.json output/a_cut.mp4
 python scripts/beats.py music/track.mp3 > project/beats.json
 # 3 build (four lanes, in parallel)
+python scripts/face_track.py output/a_cut.mp4 project/face.json
 python scripts/watch.py output/a_cut.mp4 project/watch/geometry --grid
 # motion-plates: one HyperFrames project per plate in plates/src/, listed in project/plates.json
 python scripts/plates.py project/plates.json --stills                    # contact sheet for approval
@@ -143,7 +150,16 @@ python scripts/captions.py project/transcript.json project/edl.json output/compo
 python scripts/mix.py output/a_cut.mp4 project/mix.wav --music project/music.wav --sfx project/sfx.wav
 python scripts/color_audio.py output/captioned.mp4 project/grade_preview.png --preview
 python scripts/color_audio.py output/captioned.mp4 output/final.mp4 --audio project/mix.wav
-python scripts/qa.py output/final.mp4 > project/qa_report.json   # config/qa_spec.reel.json for 1080x1920
+python scripts/face_check.py output/overlay.mov project/face.json --camera project/camera.json > project/face_report.json
+python scripts/qa.py output/final.mp4 --face-report project/face_report.json > project/qa_report.json   # config/qa_spec.reel.json for 1080x1920
+# then the flavour menu: offer upgrades from the skills and styles, build only what the user picks
+```
+
+Long recording instead of a scripted take? `clip-finder` first:
+
+```bash
+python scripts/clips.py project/transcript.json --min 20 --max 60 > project/clips.json   # Claude scores, the user picks
+python scripts/reframe.py footage/long.mp4 project/face.json output/clip_01.mp4 --start <s> --end <e>
 ```
 
 ## Layout
@@ -153,10 +169,11 @@ python scripts/qa.py output/final.mp4 > project/qa_report.json   # config/qa_spe
 scripts/          the tools the skills call (edl, media, audio, watch, silence, takes, verify,
                   assemble, scene_stats, composite, motion, captions, beats, music, sfx,
                   mix, color_audio, qa, probe, transcribe, read_transcript, style_probe,
-                  style_mix, plates, ui_zones, readability)
+                  style_mix, plates, ui_zones, readability, face_track, face_check, clips, reframe)
 config/           brief template, QA specs (16:9 and reel), example EDL
 styles/           learned style docs, local only (gitignored); _template.md ships
 footage/ project/ plates/ output/   working media and state; dirs are tracked, contents gitignored
+models/           downloaded models (YuNet face detector), gitignored; see Setup
 tests/            unit tests + ffmpeg integration tests on generated media
 ```
 

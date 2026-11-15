@@ -50,6 +50,24 @@ upstream was done right. Measure the render, don't re-read the plan.
      characters a second, a cue up under 0.3 s.
    Without the layers the report says what was "not checked" in `warnings`;
    that is not a pass.
+
+   **Face.** Render the overlays alone, with alpha (for a captionated build:
+   `npx hyperframes render -c overlay.html --format mov --fps 5`; for plates,
+   the plates and captions over a transparent canvas), then:
+   ```
+   python scripts/face_check.py output/overlay.mov project/face.json --camera project/camera.json > project/face_report.json
+   python scripts/qa.py ... --face-report project/face_report.json
+   ```
+   `face_clear` fails when any graphic or caption covers more than 2% of the
+   face box, with the box moved the way the camera zoomed the picture. Times
+   with no tracked face are listed under `unchecked_no_face`, not passed.
+
+   **Read `unverified` every time.** It names what this run did not measure:
+   always the picture content and legibility over busy footage, plus whatever
+   wasn't passed in. In particular, a hard picture change in the last 3 s is
+   flagged as a likely **baked end card** (a logo or outro from the source).
+   Look at that span yourself. On the guarantee reel the comment card sat on
+   the brand's logo card and every measured check passed.
 2. Inspect each flagged time by running `watch` at the video's own fps over
    ±0.5 s. A deliberate flash (a glitch transition in the style doc) or a
    held end card can stay if you say so in the report. Anything else goes
@@ -62,7 +80,9 @@ upstream was done right. Measure the render, don't re-read the plan.
    app's UI, yellow is the conservative margin) and check it against
    `project/storyboard.md` and `project/safe_zones.json`:
    - every planned plate appears, on its word, in its layout;
-   - no text or graphic covers the face;
+   - no text or graphic covers the face (measured by `face_check.py`; look
+     anyway where it says `unchecked_no_face`);
+   - nothing sits on a baked end card or logo in the source's last seconds;
    - captions are readable and don't collide with plates;
    - no doubled or chopped words at cuts (compare against the transcript);
    - every planned move lands on its word and keeps the face in frame;
