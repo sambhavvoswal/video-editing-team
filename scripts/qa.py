@@ -1,7 +1,12 @@
 """qa-reviewer: check a final render against config/qa_spec.json.
 
 For a reel, also pass the overlay layers (--edl, --plates, --captions) so
-text and graphics are checked against each app's UI zones (ui_zones.py).
+text and graphics are checked against each app's UI zones (ui_zones.py), and
+--face-report (from face_check.py) so they are checked against the speaker's face.
+
+The report's "unverified" list names everything this run did NOT measure. A pass
+means the measured checks passed, nothing more: what is in the picture, whether
+it looks right, and anything the list names still need eyes on a contact sheet.
 """
 from __future__ import annotations
 
@@ -11,7 +16,7 @@ import sys
 from pathlib import Path
 
 from edl import load_edl
-from media import filter_log, fps, probe
+from media import filter_log, fps, is_vfr, probe
 from scene_stats import av_drift, find_flash_frames, frame_cuts, freeze_spans
 from ui_zones import check_layers, load_plates
 
@@ -27,14 +32,18 @@ def measure_loudness(path: str) -> float:
     return float(loudness_stats(path)["input_i"])
 
 
-def check(path: str, spec: dict, layers: dict | None = None) -> dict:
+END_WINDOW_SECONDS = 3.0  # a hard picture change this close to the end is usually a baked end card
+
+
+def check(path: str, spec: dict, layers: dict | None = None, face_report: dict | None = None) -> dict:
     info = probe(path)
     video = next(s for s in info["streams"] if s["codec_type"] == "video")
     duration = float(info["format"]["duration"])
     width, height = video["width"], video["height"]
     stats = loudness_stats(path)
     loudness, true_peak = float(stats["input_i"]), float(stats["input_tp"])
-    flash_frames = find_flash_frames(frame_cuts(path, spec["cut_diff_threshold"]), fps(path), spec["max_flash_frames"])
+    cuts = frame_cuts(path, spec["cut_diff_threshold"])
+    flash_frames = find_flash_frames(cuts, fps(path), spec["max_flash_frames"])
     max_freeze = spec["max_freeze_seconds"]
     freezes = [s for s in freeze_spans(path, spec["freeze_noise_db"], max_freeze) if s[1] - s[0] > max_freeze]
     drift = av_drift(path)
@@ -50,6 +59,21 @@ def check(path: str, spec: dict, layers: dict | None = None) -> dict:
         "audio_video_aligned": abs(drift) <= spec["max_av_drift_seconds"],
     }
     warnings = []
+    # Always on the list: no measurement here can judge these.
+    unverified = ["picture content and taste (look at a watch.py contact sheet)",
+                  "legibility of text over busy footage"]
+    if is_vfr(video):
+        warnings.append(f"variable frame rate ({video['r_frame_rate']} nominal, {video['avg_frame_rate']} average)")
+    late = [round(t, 2) for t in cuts if t > duration - END_WINDOW_SECONDS]
+    if late:
+        unverified.append(f"the picture changes hard at {late[0]}s, near the end (a baked end card or logo?): "
+                          f"check that no graphic or caption sits on it")
+    if face_report is not None:
+        checks["face_clear"] = face_report["clear"]
+        if face_report.get("unchecked_no_face"):
+            unverified.append(f"face placement where no face was tracked: {face_report['unchecked_no_face']}")
+    else:
+        unverified.append("graphics and captions against the speaker's face: pass --face-report from face_check.py")
     ui = None
     if spec.get("ui_platforms"):
         if layers:
@@ -66,9 +90,11 @@ def check(path: str, spec: dict, layers: dict | None = None) -> dict:
                 checks["captions_readable"] = ui["captions"]["readable"]
             else:
                 warnings.append("captions not checked: pass --captions with --caption-style")
+                unverified.append("caption readability and caption/plate collisions")
         else:
             # Never a silent pass: the render alone can't say which pixels are overlays.
             warnings.append("UI zones, hook text and captions not checked: pass --edl with --plates/--captions")
+            unverified.append("app UI zones, hook text timing and captions")
     return {
         "file": path,
         "duration_seconds": duration,
@@ -80,6 +106,7 @@ def check(path: str, spec: dict, layers: dict | None = None) -> dict:
         "audio_minus_video_seconds": drift,
         "ui_zones": ui,
         "warnings": warnings,
+        "unverified": unverified,
         "checks": checks,
         "passed": all(checks.values()),
     }
@@ -93,13 +120,15 @@ def main() -> None:
     parser.add_argument("--plates", action="append", default=[], help="plates.json (repeatable)")
     parser.add_argument("--captions", help="the .srt that was burned in")
     parser.add_argument("--caption-style", help="the libass force_style it was burned in with")
+    parser.add_argument("--face-report", help="face_check.py's JSON: adds face_clear")
     args = parser.parse_args()
     spec = json.loads(Path(args.spec).read_text())
     layers = None
     if args.edl:
         layers = {"edl": load_edl(args.edl), "plates": load_plates(args.plates),
                   "captions": args.captions, "caption_style": args.caption_style}
-    json.dump(check(args.video, spec, layers), sys.stdout, indent=2)
+    face_report = json.loads(Path(args.face_report).read_text()) if args.face_report else None
+    json.dump(check(args.video, spec, layers, face_report), sys.stdout, indent=2)
 
 
 if __name__ == "__main__":

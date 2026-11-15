@@ -22,3 +22,7 @@ plates/*
 styles/*
 !styles/_template.md
 reference/
+
+# Downloaded models (face_track.py's YuNet): fetch with the curl line in the README.
+models/*
+!models/.gitkeep

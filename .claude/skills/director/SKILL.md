@@ -86,6 +86,36 @@ frozen clip without a human saying so. If a gate fails, fix the render. Never
 relax `config/qa_spec*.json` or the verify margin to get a pass - come to the
 user and ask whether the spec itself is wrong.
 
+## Version 1, then the flavour menu (every edit)
+
+Don't try to guess every flourish up front. Ship a clean **version 1** first
+(the phases above, gate 2 passed or every failure explained), then offer the
+user a **flavour menu**: concrete upgrades this team can actually build, so
+they choose what fits their taste instead of you choosing for them.
+
+1. Render v1 and send it.
+2. Build the menu from what exists, not from generic ideas:
+   - **Skills:** the HyperFrames registry (`/hyperframes-registry`: kinetic
+     type, charts, transitions, 3D, map overlays), `media-use` (subject
+     cut-out for text behind the speaker, grades and looks, SFX), the motion
+     plates and moves this team builds, `clip-finder` (more shorts from the
+     same footage).
+   - **Styles in `styles/`:** the saved house styles (e.g.
+     `captionated-engaging-edit`) and every creator profile (`creator-clone`).
+     Name *which* creator's trait you're borrowing ("siddharudha's B&W cold
+     open", "sam.does.thisss's 4:5 face window"), and remember that only
+     numbers blend: type and palette come from one source.
+   - **What v1 is missing:** a stretch over ~3 s with no visual change, a hook
+     with no on-screen text, a payoff line with no beat, flat sound.
+3. Offer 4-6 items. For each: what it is, *where* in the video (the time and
+   the line), and why it helps this video. Mark your top 2. Use one still or
+   a contact sheet when the idea is visual.
+4. **Ask which ones they want**, and in what flavour (subtle or loud). Never
+   build the whole menu unasked.
+5. Build only what they picked, re-run the gates, send v2. Save anything they
+   say about taste ("too busy", "more like X") to the style doc so the next
+   edit starts there.
+
 ## Changing your mind is cheap
 
 Plates are code and the cut is an EDL, so late changes re-run, they don't

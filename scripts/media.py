@@ -30,6 +30,20 @@ def fps(path: str) -> float:
     return float(num) / float(den)
 
 
+def is_vfr(stream: dict, tolerance: float = 0.01) -> bool:
+    """Variable frame rate: the nominal rate and the measured average disagree.
+
+    Phone and screen recordings are often VFR. Cut at a timestamp on one and the
+    frame you get drifts from the frame you asked for, so every word-anchored
+    graphic lands a little off. Conform to a constant rate before cutting.
+    """
+    def rate(text: str) -> float:
+        num, _, den = text.partition("/")
+        return float(num) / float(den or 1) if float(den or 1) else 0.0
+    r, avg = rate(stream.get("r_frame_rate", "0/1")), rate(stream.get("avg_frame_rate", "0/1"))
+    return bool(r and avg) and abs(r - avg) / r > tolerance
+
+
 def filter_log(args: list[str]) -> str:
     """Run an analysis-only ffmpeg pass and return its stderr, where filters log results."""
     result = subprocess.run(
