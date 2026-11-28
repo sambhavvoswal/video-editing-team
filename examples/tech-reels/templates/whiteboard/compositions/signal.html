@@ -1,0 +1,65 @@
+<template>
+<style>@font-face{font-family:"Kalam";src:url("assets/fonts/Kalam-Bold.ttf");font-weight:700;}
+#root{position:absolute;inset:0;font-family:"Kalam",cursive;color:#1C2330;}
+.hand{position:absolute;font-family:"Kalam",cursive;font-weight:700;line-height:1.15;white-space:nowrap;}
+.blk{position:absolute;font-family:"Archivo Black",sans-serif;line-height:1.02;letter-spacing:-0.01em;}
+.red{color:#D23A2E;}
+.acc{color:#1F5FD1;}
+.sticky{position:absolute;background:#FFD84D;box-shadow:0 10px 18px rgba(28,35,48,.18),0 1px 0 rgba(28,35,48,.08);}
+.wipe{position:absolute;left:0;right:0;top:150px;height:1440px;background:#F3F4F1;}
+.eraser{position:absolute;top:150px;left:0;width:230px;height:1220px;}
+svg.ink{position:absolute;left:0;top:0;overflow:visible;}
+#o-head{left:70px;top:210px;font-size:64px;}
+#o-big{left:64px;top:360px;font-size:150px;}
+#o-l1{left:74px;top:560px;font-size:50px;}
+#o-l2{left:74px;top:700px;font-size:46px;}
+#o-l3{left:74px;top:790px;font-size:42px;}
+#o-l4{left:74px;top:920px;font-size:38px;opacity:.7;}</style>
+<div id="root" data-composition-id="signal" data-width="1080" data-height="1920">
+<div class="hand" id="o-head">Who uses this today?</div>
+  <div class="blk acc" id="o-big">Argon2id</div>
+  <div class="hand" id="o-l1">OWASP's #1 pick for passwords</div>
+  <div class="hand" id="o-l2">min: 19 MiB memory · 2 passes</div>
+  <div class="hand" id="o-l3">memory-hard → costly to brute-force</div>
+  <div class="hand" id="o-l4">then: scrypt → bcrypt (legacy)</div>
+  <svg class="ink" width="1080" height="1920" data-layout-ignore>
+    <path id="o-u" pathLength="1" stroke-dasharray="1" d="M70 652 C 320 642, 640 656, 930 646" stroke="#1C2330" stroke-width="5" fill="none" stroke-linecap="round"/>
+  </svg>
+
+  <div class="wipe" id="signal-wipe" data-layout-ignore></div>
+  <svg class="eraser" id="signal-eraser" viewBox="0 0 230 1220" data-layout-ignore>
+    <rect x="40" y="0" width="150" height="1220" rx="18" fill="#2B2F36"/>
+    <rect x="40" y="0" width="34" height="1220" rx="10" fill="#5A4636"/>
+    <rect x="58" y="40" width="10" height="1140" fill="#7B6450"/>
+  </svg>
+</div>
+<script>
+
+const tl = gsap.timeline({ paused: true });
+const write = (sel, t, d) => tl.fromTo(sel, { clipPath: "inset(-20% 103% -20% -2%)" }, { clipPath: "inset(-20% -4% -20% -2%)", duration: d, ease: "none" }, t);
+const draw = (sel, t, d) => { tl.fromTo(sel, { opacity: 0 }, { opacity: 1, duration: 0.01 }, t); tl.fromTo(sel, { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: d, ease: "power2.inOut" }, t); };
+const slap = (sel, t, rot) => { tl.fromTo(sel, { opacity: 0 }, { opacity: 1, duration: 0.06 }, t); tl.fromTo(sel, { scale: 1.14, rotation: rot + 3 }, { scale: 1, rotation: rot, duration: 0.42, ease: "back.out(1.7)" }, t); };
+const out = (sel, t) => tl.to(sel, { opacity: 0, duration: 0.14, ease: "power2.in" }, t);
+
+write("#o-head", 0.05, 0.6);
+write("#o-l1", 1.56, 0.6);
+write("#o-big", 2.92, 0.6);
+draw("#o-u", 3.42, 0.4);
+write("#o-l2", 3.82, 0.55);
+write("#o-l3", 5.07, 0.5);
+write("#o-l4", 5.27, 0.35);
+tl.set("#o-head", { clipPath: "inset(-20% 103% -20% -2%)" }, 0);
+tl.set("#o-big", { clipPath: "inset(-20% 103% -20% -2%)" }, 0);
+tl.set("#o-l1", { clipPath: "inset(-20% 103% -20% -2%)" }, 0);
+tl.set("#o-l2", { clipPath: "inset(-20% 103% -20% -2%)" }, 0);
+tl.set("#o-l3", { clipPath: "inset(-20% 103% -20% -2%)" }, 0);
+tl.set("#o-l4", { clipPath: "inset(-20% 103% -20% -2%)" }, 0);
+
+tl.fromTo("#signal-wipe", { clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0% 0 0)", duration: 0.46, ease: "power2.inOut" }, 5.98);
+tl.fromTo("#signal-eraser", { x: -260, opacity: 1 }, { x: 1120, duration: 0.46, ease: "power2.inOut" }, 5.98);
+tl.set("#signal-eraser", { opacity: 0 }, 6.45);
+tl.set("#signal-wipe", { clipPath: "inset(0 100% 0 0)" }, 0);
+tl.set("#signal-eraser", { x: -260 }, 0);
+window.__timelines["signal"] = tl;
+</script>
+</template>

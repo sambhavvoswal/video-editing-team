@@ -1,0 +1,43 @@
+<template>
+<style>@font-face{font-family:"Kalam";src:url("assets/fonts/Kalam-Bold.ttf");font-weight:700;}
+#root{position:absolute;inset:0;font-family:"Kalam",cursive;color:#1C2330;}
+.hand{position:absolute;font-family:"Kalam",cursive;font-weight:700;line-height:1.15;white-space:nowrap;}
+.blk{position:absolute;font-family:"Archivo Black",sans-serif;line-height:1.02;letter-spacing:-0.01em;}
+.red{color:#D23A2E;}
+.acc{color:#1F5FD1;}
+.sticky{position:absolute;background:#FFD84D;box-shadow:0 10px 18px rgba(28,35,48,.18),0 1px 0 rgba(28,35,48,.08);}
+.wipe{position:absolute;left:0;right:0;top:150px;height:1440px;background:#F3F4F1;}
+.eraser{position:absolute;top:150px;left:0;width:230px;height:1220px;}
+svg.ink{position:absolute;left:0;top:0;overflow:visible;}
+#e-a{left:70px;top:250px;font-size:96px;width:920px;white-space:normal;}
+#e-b{left:70px;top:520px;font-size:96px;width:920px;white-space:normal;}
+#e-sticky{left:110px;top:820px;width:820px;height:300px;transform:rotate(1.5deg);}
+#e-f{left:44px;top:32px;font-size:48px;}
+#e-n{left:44px;top:110px;font-size:52px;width:740px;}</style>
+<div id="root" data-composition-id="cta" data-width="1080" data-height="1920">
+<div class="blk" id="e-a">Never store passwords.</div>
+  <div class="blk" id="e-b">Store <span class="acc">salted, slow</span> hashes.</div>
+  <div class="sticky" id="e-sticky">
+    <div class="hand" id="e-f">Follow → a deep dive every day</div>
+    <div class="blk" id="e-n">Mon · why your page is blank for 2 s</div>
+  </div>
+
+</div>
+<script>
+
+const tl = gsap.timeline({ paused: true });
+const write = (sel, t, d) => tl.fromTo(sel, { clipPath: "inset(-20% 103% -20% -2%)" }, { clipPath: "inset(-20% -4% -20% -2%)", duration: d, ease: "none" }, t);
+const draw = (sel, t, d) => { tl.fromTo(sel, { opacity: 0 }, { opacity: 1, duration: 0.01 }, t); tl.fromTo(sel, { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: d, ease: "power2.inOut" }, t); };
+const slap = (sel, t, rot) => { tl.fromTo(sel, { opacity: 0 }, { opacity: 1, duration: 0.06 }, t); tl.fromTo(sel, { scale: 1.14, rotation: rot + 3 }, { scale: 1, rotation: rot, duration: 0.42, ease: "back.out(1.7)" }, t); };
+const out = (sel, t) => tl.to(sel, { opacity: 0, duration: 0.14, ease: "power2.in" }, t);
+
+write("#e-a", 0.05, 0.7);
+write("#e-b", 1.96, 0.8);
+slap("#e-sticky", 4.18, 1.5);
+tl.set("#e-sticky", { opacity: 0 }, 0);
+tl.set("#e-a", { clipPath: "inset(-20% 103% -20% -2%)" }, 0);
+tl.set("#e-b", { clipPath: "inset(-20% 103% -20% -2%)" }, 0);
+
+window.__timelines["cta"] = tl;
+</script>
+</template>

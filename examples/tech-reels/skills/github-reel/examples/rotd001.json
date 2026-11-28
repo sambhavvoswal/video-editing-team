@@ -1,0 +1,220 @@
+{
+  "chrome": {
+    "owner": "yourbrand",
+    "repo": "repo-of-the-day",
+    "badge": "#01",
+    "tabs": [
+      {
+        "name": "Code",
+        "icon": "code",
+        "active": true
+      },
+      {
+        "name": "Issues",
+        "icon": "issues"
+      },
+      {
+        "name": "Pull requests",
+        "icon": "pr"
+      }
+    ]
+  },
+  "hook": {
+    "title": "Repo of the day",
+    "accent": "Repo",
+    "size": 96,
+    "repo": {
+      "owner": "google",
+      "name": "elephant-goldfish-model",
+      "desc": "Open-source plugin for designing and reviewing software with agents.",
+      "stars": "19.3k",
+      "license": "Apache-2.0",
+      "note": "stars as of 15 Nov 2026"
+    },
+    "line": "Your coding agent designs before it codes."
+  },
+  "scenes": [
+    {
+      "at": "Here's the trick",
+      "header": {
+        "label": "ai",
+        "meta": "how it works"
+      },
+      "cards": [
+        {
+          "at": "The elephant agent",
+          "items": [
+            {
+              "k": "title",
+              "text": "Elephant",
+              "at": "The elephant agent",
+              "size": 72
+            },
+            {
+              "k": "timeline",
+              "lines": [
+                {
+                  "text": "holds your project context",
+                  "at": "project context",
+                  "dt": -0.3
+                },
+                {
+                  "text": "drafts spec.md",
+                  "kind": "open",
+                  "at": "drafts the spec"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "at": "Then goldfish",
+          "items": [
+            {
+              "k": "title",
+              "text": "Goldfish reviewers",
+              "at": "Then goldfish",
+              "size": 72
+            },
+            {
+              "k": "timeline",
+              "lines": [
+                {
+                  "text": "read only the doc + its source",
+                  "at": "read only"
+                },
+                {
+                  "text": "no chat history",
+                  "kind": "x",
+                  "at": "No chat"
+                },
+                {
+                  "text": "catch hidden assumptions",
+                  "kind": "check",
+                  "at": "they catch"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "at": "You resolve",
+          "items": [
+            {
+              "k": "checks",
+              "rows": [
+                {
+                  "name": "trade-offs resolved",
+                  "status": "pass",
+                  "at": "You resolve"
+                },
+                {
+                  "name": "spec approved by you",
+                  "status": "pass",
+                  "at": "approve the spec"
+                }
+              ]
+            },
+            {
+              "k": "banner",
+              "tone": "success",
+              "text": "Only then does the agent build.",
+              "at": "approve the spec",
+              "dt": 0.7
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "at": "Try it",
+      "header": {
+        "label": "tooling",
+        "meta": "try it"
+      },
+      "cards": [
+        {
+          "at": "Try it",
+          "items": [
+            {
+              "k": "code",
+              "title": "Claude Code",
+              "size": 30,
+              "lines": [
+                {
+                  "text": "claude plugin marketplace add",
+                  "at": "the marketplace"
+                },
+                {
+                  "text": "google/elephant-goldfish-model",
+                  "cont": true,
+                  "at": "the marketplace",
+                  "dt": 0.4
+                },
+                {
+                  "text": "claude plugin install egm@egm",
+                  "at": "install EGM"
+                },
+                {
+                  "text": "/egm:egm-review docs/design.md",
+                  "prompt": ">",
+                  "at": "then run",
+                  "dt": 0.4
+                }
+              ]
+            },
+            {
+              "k": "sub",
+              "text": "also in Codex + Antigravity",
+              "at": "also works"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "at": "Two honest",
+      "header": {
+        "label": "good first issue",
+        "meta": "honest notes"
+      },
+      "cards": [
+        {
+          "at": "Two honest",
+          "items": [
+            {
+              "k": "banner",
+              "tone": "info",
+              "text": "Not an officially supported Google product.",
+              "at": "not an officially",
+              "dt": -0.3
+            },
+            {
+              "k": "source",
+              "text": "both from the repo's own README",
+              "at": "not an officially",
+              "dt": 0.5
+            },
+            {
+              "k": "banner",
+              "tone": "warn",
+              "text": "A review doesn't replace tests.",
+              "at": "doesn't replace",
+              "dt": -0.4
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "cta": {
+    "at": "Plan with",
+    "followAt": "follow",
+    "question": "Plan with context. Review without it.",
+    "accent": "without it.",
+    "size": 84,
+    "name": "YourBrand",
+    "handle": "@yourhandle",
+    "line": "Follow for the next repo"
+  }
+}

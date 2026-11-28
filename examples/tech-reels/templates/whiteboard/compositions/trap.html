@@ -1,0 +1,127 @@
+<template>
+<style>@font-face{font-family:"Kalam";src:url("assets/fonts/Kalam-Bold.ttf");font-weight:700;}
+#root{position:absolute;inset:0;font-family:"Kalam",cursive;color:#1C2330;}
+.hand{position:absolute;font-family:"Kalam",cursive;font-weight:700;line-height:1.15;white-space:nowrap;}
+.blk{position:absolute;font-family:"Archivo Black",sans-serif;line-height:1.02;letter-spacing:-0.01em;}
+.red{color:#D23A2E;}
+.acc{color:#1F5FD1;}
+.sticky{position:absolute;background:#FFD84D;box-shadow:0 10px 18px rgba(28,35,48,.18),0 1px 0 rgba(28,35,48,.08);}
+.wipe{position:absolute;left:0;right:0;top:150px;height:1440px;background:#F3F4F1;}
+.eraser{position:absolute;top:150px;left:0;width:230px;height:1220px;}
+svg.ink{position:absolute;left:0;top:0;overflow:visible;}
+#p-in{left:70px;top:218px;font-size:72px;}
+#p-fn{left:470px;top:228px;font-size:50px;}
+#p-out{left:790px;top:226px;font-size:58px;}
+#p-n1{left:70px;top:370px;font-size:42px;}
+#p-n2{left:560px;top:370px;font-size:42px;}
+.th{top:520px;font-size:40px;opacity:.7;}
+.td{font-size:56px;}
+.tdh{font-size:52px;}
+#q-note{left:70px;top:850px;font-size:34px;opacity:.7;}
+#q-note2{left:70px;top:850px;font-size:34px;opacity:.7;}
+#q-sticky{left:300px;top:930px;width:640px;height:210px;transform:rotate(-1.5deg);}
+#q-s1{left:34px;top:26px;font-size:46px;}
+#q-s2{left:34px;top:112px;font-size:46px;}</style>
+<div id="root" data-composition-id="trap" data-width="1080" data-height="1920">
+<div class="hand" id="p-in">hunter2</div>
+  <div class="blk" id="p-fn">hash()</div>
+  <div class="hand" id="p-out">f52f…</div>
+  <div class="hand" id="p-n1">same in → same out</div>
+  <div class="hand" id="p-n2">no way back</div>
+  <div class="hand th" id="q-h1" style="left:70px">user</div>
+  <div class="hand th" id="q-h2" style="left:330px">salt</div>
+  <div class="hand th" id="q-h3" style="left:560px">stored hash</div>
+  <div class="hand td" id="q-ua" style="left:70px;top:600px">alice</div>
+  <div class="hand td" id="q-ub" style="left:70px;top:720px">bob</div>
+  <div class="hand td acc" id="q-sa" style="left:330px;top:600px">k9Qz</div>
+  <div class="hand td acc" id="q-sb" style="left:330px;top:720px">R2xb</div>
+  <div class="hand tdh" id="q-ha" style="left:560px;top:602px">f52fbd32…</div>
+  <div class="hand tdh" id="q-hb" style="left:560px;top:722px">f52fbd32…</div>
+  <div class="hand tdh" id="q-ha2" style="left:560px;top:602px">eab8b693…</div>
+  <div class="hand tdh" id="q-hb2" style="left:560px;top:722px">7884e5e1…</div>
+  <div class="hand" id="q-note">both picked hunter2</div>
+  <div class="hand" id="q-note2">salted rows: SHA-256(salt + pw), for illustration</div>
+  <svg class="ink" width="1080" height="1920" data-layout-ignore>
+    <path id="p-a1" pathLength="1" stroke-dasharray="1" d="M352 268 C 380 262, 410 266, 440 268 M418 248 L442 268 L418 290" stroke="#1C2330" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect id="p-box" x="452" y="206" width="260" height="120" rx="14" pathLength="1" stroke-dasharray="1" stroke="#1C2330" stroke-width="7" fill="none"/>
+    <path id="p-a2" pathLength="1" stroke-dasharray="1" d="M722 268 C 740 262, 760 266, 778 268 M756 248 L780 268 L756 290" stroke="#1C2330" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <path id="q-rule" pathLength="1" stroke-dasharray="1" d="M70 586 C 380 580, 680 590, 950 584" stroke="#1C2330" stroke-width="5" fill="none" stroke-linecap="round"/>
+    <path id="q-loop" pathLength="1" stroke-dasharray="1" d="M560 600 C 700 588, 900 590, 930 640 C 960 720, 920 812, 760 820 C 620 828, 540 800, 538 730 C 536 660, 548 612, 600 600" stroke="#D23A2E" stroke-width="8" fill="none" stroke-linecap="round"/>
+    <path id="q-sc" pathLength="1" stroke-dasharray="1" d="M312 548 C 300 506, 350 490, 410 494 C 470 500, 470 552, 420 562 C 380 570, 320 566, 316 540" stroke="#1F5FD1" stroke-width="6" fill="none" stroke-linecap="round"/>
+  </svg>
+  <div class="sticky" id="q-sticky">
+    <div class="blk" id="q-s1">RAINBOW TABLE</div>
+    <div class="hand" id="q-s2">f52fbd32… = hunter2</div>
+    <svg class="ink" width="640" height="210" data-layout-ignore><path id="q-strike" pathLength="1" stroke-dasharray="1" d="M20 140 C 200 100, 420 120, 620 60" stroke="#D23A2E" stroke-width="12" fill="none" stroke-linecap="round"/></svg>
+  </div>
+
+  <div class="wipe" id="trap-wipe" data-layout-ignore></div>
+  <svg class="eraser" id="trap-eraser" viewBox="0 0 230 1220" data-layout-ignore>
+    <rect x="40" y="0" width="150" height="1220" rx="18" fill="#2B2F36"/>
+    <rect x="40" y="0" width="34" height="1220" rx="10" fill="#5A4636"/>
+    <rect x="58" y="40" width="10" height="1140" fill="#7B6450"/>
+  </svg>
+</div>
+<script>
+
+const tl = gsap.timeline({ paused: true });
+const write = (sel, t, d) => tl.fromTo(sel, { clipPath: "inset(-20% 103% -20% -2%)" }, { clipPath: "inset(-20% -4% -20% -2%)", duration: d, ease: "none" }, t);
+const draw = (sel, t, d) => { tl.fromTo(sel, { opacity: 0 }, { opacity: 1, duration: 0.01 }, t); tl.fromTo(sel, { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: d, ease: "power2.inOut" }, t); };
+const slap = (sel, t, rot) => { tl.fromTo(sel, { opacity: 0 }, { opacity: 1, duration: 0.06 }, t); tl.fromTo(sel, { scale: 1.14, rotation: rot + 3 }, { scale: 1, rotation: rot, duration: 0.42, ease: "back.out(1.7)" }, t); };
+const out = (sel, t) => tl.to(sel, { opacity: 0, duration: 0.14, ease: "power2.in" }, t);
+
+// the pipeline: password → hash() → digest
+write("#p-in", 1, 0.4);
+draw("#p-a1", 1.35, 0.25);
+draw("#p-box", 1.5, 0.4); write("#p-fn", 1.6, 0.35);
+draw("#p-a2", 2.28, 0.25); write("#p-out", 2.48, 0.35);
+write("#p-n1", 3.96, 0.6);
+write("#p-n2", 6.04, 0.45);
+// the users table: same password → same stored hash
+write("#q-h1", 6.92, 0.2); write("#q-h3", 7.02, 0.35);
+draw("#q-rule", 7.12, 0.4);
+write("#q-ua", 7.27, 0.25); write("#q-ub", 7.47, 0.2);
+write("#q-ha", 8.5, 0.35); write("#q-hb", 8.8, 0.35);
+write("#q-note", 8.9, 0.4);
+draw("#q-loop", 9.2, 0.55);
+slap("#q-sticky", 10.16, -1.5);
+write("#q-s1", 10.31, 0.35);
+write("#q-s2", 12.76, 0.5);
+// fix 1: a salt per user; same password, different hashes; the table is useless
+out("#q-loop", 14.12); out("#q-note", 14.12);
+write("#q-h2", 14.22, 0.25); draw("#q-sc", 14.42, 0.4);
+write("#q-sa", 15.88, 0.3); write("#q-sb", 16.23, 0.3);
+out("#q-ha", 19.73); out("#q-hb", 19.73);
+write("#q-ha2", 19.88, 0.35); write("#q-hb2", 20.28, 0.35);
+write("#q-note2", 20.38, 0.6);
+draw("#q-strike", 22.12, 0.3);
+tl.set("#q-sticky", { opacity: 0 }, 0);
+tl.set("#p-in", { clipPath: "inset(-20% 103% -20% -2%)" }, 0);
+tl.set("#p-fn", { clipPath: "inset(-20% 103% -20% -2%)" }, 0);
+tl.set("#p-out", { clipPath: "inset(-20% 103% -20% -2%)" }, 0);
+tl.set("#p-n1", { clipPath: "inset(-20% 103% -20% -2%)" }, 0);
+tl.set("#p-n2", { clipPath: "inset(-20% 103% -20% -2%)" }, 0);
+tl.set("#q-h1", { clipPath: "inset(-20% 103% -20% -2%)" }, 0);
+tl.set("#q-h2", { clipPath: "inset(-20% 103% -20% -2%)" }, 0);
+tl.set("#q-h3", { clipPath: "inset(-20% 103% -20% -2%)" }, 0);
+tl.set("#q-ua", { clipPath: "inset(-20% 103% -20% -2%)" }, 0);
+tl.set("#q-ub", { clipPath: "inset(-20% 103% -20% -2%)" }, 0);
+tl.set("#q-sa", { clipPath: "inset(-20% 103% -20% -2%)" }, 0);
+tl.set("#q-sb", { clipPath: "inset(-20% 103% -20% -2%)" }, 0);
+tl.set("#q-ha", { clipPath: "inset(-20% 103% -20% -2%)" }, 0);
+tl.set("#q-hb", { clipPath: "inset(-20% 103% -20% -2%)" }, 0);
+tl.set("#q-ha2", { clipPath: "inset(-20% 103% -20% -2%)" }, 0);
+tl.set("#q-hb2", { clipPath: "inset(-20% 103% -20% -2%)" }, 0);
+tl.set("#q-note", { clipPath: "inset(-20% 103% -20% -2%)" }, 0);
+tl.set("#q-note2", { clipPath: "inset(-20% 103% -20% -2%)" }, 0);
+tl.set("#q-s1", { clipPath: "inset(-20% 103% -20% -2%)" }, 0);
+tl.set("#q-s2", { clipPath: "inset(-20% 103% -20% -2%)" }, 0);
+
+tl.fromTo("#trap-wipe", { clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0% 0 0)", duration: 0.46, ease: "power2.inOut" }, 22.94);
+tl.fromTo("#trap-eraser", { x: -260, opacity: 1 }, { x: 1120, duration: 0.46, ease: "power2.inOut" }, 22.94);
+tl.set("#trap-eraser", { opacity: 0 }, 23.41);
+tl.set("#trap-wipe", { clipPath: "inset(0 100% 0 0)" }, 0);
+tl.set("#trap-eraser", { x: -260 }, 0);
+window.__timelines["trap"] = tl;
+</script>
+</template>

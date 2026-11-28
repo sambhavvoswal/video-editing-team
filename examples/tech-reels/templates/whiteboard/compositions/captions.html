@@ -1,0 +1,112 @@
+<template>
+<style>
+#root{position:absolute;inset:0;font-family:"Kalam",cursive;color:#1C2330;}
+.hand{position:absolute;font-family:"Kalam",cursive;font-weight:700;line-height:1.15;white-space:nowrap;}
+.blk{position:absolute;font-family:"Archivo Black",sans-serif;line-height:1.02;letter-spacing:-0.01em;}
+.red{color:#D23A2E;}
+.acc{color:#1F5FD1;}
+.sticky{position:absolute;background:#FFD84D;box-shadow:0 10px 18px rgba(28,35,48,.18),0 1px 0 rgba(28,35,48,.08);}
+.wipe{position:absolute;left:0;right:0;top:150px;height:1440px;background:#F3F4F1;}
+.eraser{position:absolute;top:150px;left:0;width:230px;height:1220px;}
+svg.ink{position:absolute;left:0;top:0;overflow:visible;}
+
+.cap{position:absolute;left:0;right:0;top:1214px;text-align:center;font-family:"Archivo Black",sans-serif;font-size:58px;color:#1C2330;opacity:0;}</style>
+<div id="root" data-composition-id="captions" data-width="1080" data-height="1920">
+<div class="cap" id="cap0">A good website never</div>
+<div class="cap" id="cap1">knows your password.</div>
+<div class="cap" id="cap2">So what does it</div>
+<div class="cap" id="cap3">store?</div>
+<div class="cap" id="cap4">A hash.</div>
+<div class="cap" id="cap5">hunter2 goes in,</div>
+<div class="cap" id="cap6">a fixed scramble comes</div>
+<div class="cap" id="cap7">out.</div>
+<div class="cap" id="cap8">Same input,</div>
+<div class="cap" id="cap9">same output,</div>
+<div class="cap" id="cap10">and there's no way</div>
+<div class="cap" id="cap11">back.</div>
+<div class="cap" id="cap12">But everyone using hunter2</div>
+<div class="cap" id="cap13">gets the same hash.</div>
+<div class="cap" id="cap14">Attackers precompute giant lookup</div>
+<div class="cap" id="cap15">tables.</div>
+<div class="cap" id="cap16">Rainbow tables.</div>
+<div class="cap" id="cap17">Fix one:</div>
+<div class="cap" id="cap18">a salt.</div>
+<div class="cap" id="cap19">Random bytes,</div>
+<div class="cap" id="cap20">unique per user,</div>
+<div class="cap" id="cap21">stored right next to</div>
+<div class="cap" id="cap22">the hash.</div>
+<div class="cap" id="cap23">Same password,</div>
+<div class="cap" id="cap24">different hashes.</div>
+<div class="cap" id="cap25">The tables are useless.</div>
+<div class="cap" id="cap26">Fix</div>
+<div class="cap" id="cap27">two:</div>
+<div class="cap" id="cap28">make it slow.</div>
+<div class="cap" id="cap29">One gaming GPU tries</div>
+<div class="cap" id="cap30">164 billion MD5</div>
+<div class="cap" id="cap31">hashes a second.</div>
+<div class="cap" id="cap32">Bcrypt,</div>
+<div class="cap" id="cap33">at a low cost</div>
+<div class="cap" id="cap34">setting?</div>
+<div class="cap" id="cap35">184,000.</div>
+<div class="cap" id="cap36">Who uses this today?</div>
+<div class="cap" id="cap37">OWASP's</div>
+<div class="cap" id="cap38">first pick is Argon2id,</div>
+<div class="cap" id="cap39">which makes every guess</div>
+<div class="cap" id="cap40">burn memory too.</div>
+<div class="cap" id="cap41">Never store passwords.</div>
+<div class="cap" id="cap42">Store salted,</div>
+<div class="cap" id="cap43">slow hashes.</div>
+<div class="cap" id="cap44">Follow for daily deep</div>
+<div class="cap" id="cap45">dives.</div>
+</div>
+<script>
+const tl = gsap.timeline({ paused: true });
+tl.set("#cap0", { opacity: 1, visibility: "visible" }, 0.12); tl.set("#cap0", { opacity: 0, visibility: "hidden" }, 1.07);
+tl.set("#cap1", { opacity: 1, visibility: "visible" }, 1.08); tl.set("#cap1", { opacity: 0, visibility: "hidden" }, 2.03);
+tl.set("#cap2", { opacity: 1, visibility: "visible" }, 2.04); tl.set("#cap2", { opacity: 0, visibility: "hidden" }, 2.75);
+tl.set("#cap3", { opacity: 1, visibility: "visible" }, 2.76); tl.set("#cap3", { opacity: 0, visibility: "hidden" }, 3.23);
+tl.set("#cap4", { opacity: 1, visibility: "visible" }, 3.24); tl.set("#cap4", { opacity: 0, visibility: "hidden" }, 4.03);
+tl.set("#cap5", { opacity: 1, visibility: "visible" }, 4.04); tl.set("#cap5", { opacity: 0, visibility: "hidden" }, 5.23);
+tl.set("#cap6", { opacity: 1, visibility: "visible" }, 5.24); tl.set("#cap6", { opacity: 0, visibility: "hidden" }, 6.59);
+tl.set("#cap7", { opacity: 1, visibility: "visible" }, 6.6); tl.set("#cap7", { opacity: 0, visibility: "hidden" }, 6.99);
+tl.set("#cap8", { opacity: 1, visibility: "visible" }, 7); tl.set("#cap8", { opacity: 0, visibility: "hidden" }, 7.87);
+tl.set("#cap9", { opacity: 1, visibility: "visible" }, 7.88); tl.set("#cap9", { opacity: 0, visibility: "hidden" }, 8.67);
+tl.set("#cap10", { opacity: 1, visibility: "visible" }, 8.68); tl.set("#cap10", { opacity: 0, visibility: "hidden" }, 9.55);
+tl.set("#cap11", { opacity: 1, visibility: "visible" }, 9.56); tl.set("#cap11", { opacity: 0, visibility: "hidden" }, 9.95);
+tl.set("#cap12", { opacity: 1, visibility: "visible" }, 9.96); tl.set("#cap12", { opacity: 0, visibility: "hidden" }, 11.71);
+tl.set("#cap13", { opacity: 1, visibility: "visible" }, 11.72); tl.set("#cap13", { opacity: 0, visibility: "hidden" }, 12.99);
+tl.set("#cap14", { opacity: 1, visibility: "visible" }, 13); tl.set("#cap14", { opacity: 0, visibility: "hidden" }, 15.15);
+tl.set("#cap15", { opacity: 1, visibility: "visible" }, 15.16); tl.set("#cap15", { opacity: 0, visibility: "hidden" }, 15.79);
+tl.set("#cap16", { opacity: 1, visibility: "visible" }, 15.8); tl.set("#cap16", { opacity: 0, visibility: "hidden" }, 17.15);
+tl.set("#cap17", { opacity: 1, visibility: "visible" }, 17.16); tl.set("#cap17", { opacity: 0, visibility: "hidden" }, 18.03);
+tl.set("#cap18", { opacity: 1, visibility: "visible" }, 18.04); tl.set("#cap18", { opacity: 0, visibility: "hidden" }, 18.91);
+tl.set("#cap19", { opacity: 1, visibility: "visible" }, 18.92); tl.set("#cap19", { opacity: 0, visibility: "hidden" }, 19.95);
+tl.set("#cap20", { opacity: 1, visibility: "visible" }, 19.96); tl.set("#cap20", { opacity: 0, visibility: "hidden" }, 21.07);
+tl.set("#cap21", { opacity: 1, visibility: "visible" }, 21.08); tl.set("#cap21", { opacity: 0, visibility: "hidden" }, 22.03);
+tl.set("#cap22", { opacity: 1, visibility: "visible" }, 22.04); tl.set("#cap22", { opacity: 0, visibility: "hidden" }, 22.91);
+tl.set("#cap23", { opacity: 1, visibility: "visible" }, 22.92); tl.set("#cap23", { opacity: 0, visibility: "hidden" }, 24.03);
+tl.set("#cap24", { opacity: 1, visibility: "visible" }, 24.04); tl.set("#cap24", { opacity: 0, visibility: "hidden" }, 25.15);
+tl.set("#cap25", { opacity: 1, visibility: "visible" }, 25.16); tl.set("#cap25", { opacity: 0, visibility: "hidden" }, 26.67);
+tl.set("#cap26", { opacity: 1, visibility: "visible" }, 26.68); tl.set("#cap26", { opacity: 0, visibility: "hidden" }, 27.15);
+tl.set("#cap27", { opacity: 1, visibility: "visible" }, 27.16); tl.set("#cap27", { opacity: 0, visibility: "hidden" }, 27.55);
+tl.set("#cap28", { opacity: 1, visibility: "visible" }, 27.56); tl.set("#cap28", { opacity: 0, visibility: "hidden" }, 28.67);
+tl.set("#cap29", { opacity: 1, visibility: "visible" }, 28.68); tl.set("#cap29", { opacity: 0, visibility: "hidden" }, 30.59);
+tl.set("#cap30", { opacity: 1, visibility: "visible" }, 30.6); tl.set("#cap30", { opacity: 0, visibility: "hidden" }, 33);
+tl.set("#cap31", { opacity: 1, visibility: "visible" }, 33.08); tl.set("#cap31", { opacity: 0, visibility: "hidden" }, 34.11);
+tl.set("#cap32", { opacity: 1, visibility: "visible" }, 34.12); tl.set("#cap32", { opacity: 0, visibility: "hidden" }, 34.91);
+tl.set("#cap33", { opacity: 1, visibility: "visible" }, 34.92); tl.set("#cap33", { opacity: 0, visibility: "hidden" }, 35.63);
+tl.set("#cap34", { opacity: 1, visibility: "visible" }, 35.64); tl.set("#cap34", { opacity: 0, visibility: "hidden" }, 36.19);
+tl.set("#cap35", { opacity: 1, visibility: "visible" }, 36.2); tl.set("#cap35", { opacity: 0, visibility: "hidden" }, 37.95);
+tl.set("#cap36", { opacity: 1, visibility: "visible" }, 37.96); tl.set("#cap36", { opacity: 0, visibility: "hidden" }, 39.31);
+tl.set("#cap37", { opacity: 1, visibility: "visible" }, 39.32); tl.set("#cap37", { opacity: 0, visibility: "hidden" }, 40.19);
+tl.set("#cap38", { opacity: 1, visibility: "visible" }, 40.2); tl.set("#cap38", { opacity: 0, visibility: "hidden" }, 42.11);
+tl.set("#cap39", { opacity: 1, visibility: "visible" }, 42.12); tl.set("#cap39", { opacity: 0, visibility: "hidden" }, 43.07);
+tl.set("#cap40", { opacity: 1, visibility: "visible" }, 43.08); tl.set("#cap40", { opacity: 0, visibility: "hidden" }, 44.43);
+tl.set("#cap41", { opacity: 1, visibility: "visible" }, 44.44); tl.set("#cap41", { opacity: 0, visibility: "hidden" }, 46.19);
+tl.set("#cap42", { opacity: 1, visibility: "visible" }, 46.2); tl.set("#cap42", { opacity: 0, visibility: "hidden" }, 47.31);
+tl.set("#cap43", { opacity: 1, visibility: "visible" }, 47.32); tl.set("#cap43", { opacity: 0, visibility: "hidden" }, 48.51);
+tl.set("#cap44", { opacity: 1, visibility: "visible" }, 48.52); tl.set("#cap44", { opacity: 0, visibility: "hidden" }, 49.87);
+tl.set("#cap45", { opacity: 1, visibility: "visible" }, 49.88); tl.set("#cap45", { opacity: 0, visibility: "hidden" }, 50.8);
+window.__timelines["captions"] = tl;
+</script>
+</template>

@@ -11,6 +11,41 @@ The workflow is distilled from five creators' videos on editing with Claude.
 [REFERENCES.md](REFERENCES.md) shows which idea came from whom, with
 timestamps, and where it lives in this repo.
 
+## Showcase: one base, two series
+
+The team is a base, not a finished product. Each series it edits is a small **pack** in [`examples/`](examples/):
+series rules, one orchestrating skill, a layout/style spec and a template. Two packs ship, and both made published reels.
+
+```mermaid
+flowchart TB
+  subgraph CORE["Core team: .claude/skills + scripts/"]
+    direction LR
+    P1["1 prep<br/>probe · watch · prep · transcribe"] --> P2["2 plan<br/>a-cut · verify (gate 1) · storyboard"]
+    P2 --> P3["3 build<br/>face track · plates · motion · music · SFX"]
+    P3 --> P4["4 merge<br/>composite · captions · mix · master"]
+    P4 --> QA["QA (gate 2)<br/>then human approval"]
+  end
+  CU["Pack: claude-update-reel<br/>talking head + screen recording<br/>fact check · hooks · 8 layouts · locked style"]
+  TR["Pack: tech-reels<br/>faceless TTS explainers<br/>Whiteboard + GitHub looks · /reel · generator"]
+  CORE -- "cut, face, captions, master, QA" --> CU
+  CORE -- "word anchors, gates, HyperFrames" --> TR
+  TR -- "explainer looks" --> CU
+  CU --> V1(["Claude update reel"])
+  TR --> V2(["Whiteboard explainer"])
+  TR --> V3(["Repo spotlight"])
+```
+
+[![Three demo reels](docs/media/showcase.png)](https://github.com/sambhavvoswal/video-editing-team/releases/tag/showcase-v1)
+
+| Demo | Pack | What to look for |
+|---|---|---|
+| [AI feature update, EP02](https://github.com/sambhavvoswal/video-editing-team/releases/download/showcase-v1/claude-update_EP02_advisor_faceblur.mp4) | `claude-update-reel` | split screen, PiP, floating UI, explainer plate, word-timed captions. **The creator's face is blurred for privacy reasons**; the reel was edited with it visible. |
+| [Whiteboard explainer](https://github.com/sambhavvoswal/video-editing-team/releases/download/showcase-v1/tech-reels_whiteboard_DD001.mp4) | `tech-reels` | marker strokes drawing on, sticky slaps and eraser wipes, all on the voice's words |
+| [Repo spotlight](https://github.com/sambhavvoswal/video-editing-team/releases/download/showcase-v1/tech-reels_github-look_ROTD001.mp4) | `tech-reels` | the GitHub-look generator built from one `reel.json` |
+
+Want a pack for your own series? [`docs/make-your-own-pack.md`](docs/make-your-own-pack.md).
+An independent project: not made, endorsed or reviewed by Anthropic, and no Anthropic footage ships in this repo.
+
 ## How it works
 
 Claude can't watch video, so it sees through **contact sheets** of sampled
@@ -175,7 +210,12 @@ styles/           learned style docs, local only (gitignored); _template.md ship
 footage/ project/ plates/ output/   working media and state; dirs are tracked, contents gitignored
 models/           downloaded models (YuNet face detector), gitignored; see Setup
 tests/            unit tests + ffmpeg integration tests on generated media
+examples/         packs: the core customised for a series (claude-update-reel, tech-reels)
+docs/             make-your-own-pack guide, showcase media
 ```
+
+`scripts/blur_faces.py` blurs every face in a finished video, for sharing a demo without showing who's in it
+(the showcase's EP02 demo was made with it). Check the contact sheet it writes before you share the file.
 
 ## Tests
 

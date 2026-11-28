@@ -1,0 +1,54 @@
+<template>
+<style>@font-face{font-family:"Kalam";src:url("assets/fonts/Kalam-Bold.ttf");font-weight:700;}
+#root{position:absolute;inset:0;font-family:"Kalam",cursive;color:#1C2330;}
+.hand{position:absolute;font-family:"Kalam",cursive;font-weight:700;line-height:1.15;white-space:nowrap;}
+.blk{position:absolute;font-family:"Archivo Black",sans-serif;line-height:1.02;letter-spacing:-0.01em;}
+.red{color:#D23A2E;}
+.acc{color:#1F5FD1;}
+.sticky{position:absolute;background:#FFD84D;box-shadow:0 10px 18px rgba(28,35,48,.18),0 1px 0 rgba(28,35,48,.08);}
+.wipe{position:absolute;left:0;right:0;top:150px;height:1440px;background:#F3F4F1;}
+.eraser{position:absolute;top:150px;left:0;width:230px;height:1220px;}
+svg.ink{position:absolute;left:0;top:0;overflow:visible;}
+#h-head{left:70px;top:196px;font-size:54px;}
+#h-sticky{left:120px;top:350px;width:800px;height:560px;transform:rotate(1.5deg);}
+#h-l1{left:56px;top:60px;font-size:84px;}
+#h-l2{left:60px;top:430px;font-size:42px;opacity:.75;}
+#h-q{left:70px;top:1010px;font-size:80px;}</style>
+<div id="root" data-composition-id="hook" data-width="1080" data-height="1920">
+<div class="hand" id="h-head">DEEP DIVES · #00</div>
+  <svg class="ink" width="1080" height="1920" data-layout-ignore><path id="h-under" pathLength="1" stroke-dasharray="1" d="M72 270 C 260 262, 440 276, 600 266" stroke="#1C2330" stroke-width="6" fill="none" stroke-linecap="round"/></svg>
+  <div class="sticky" id="h-sticky">
+    <div class="blk" id="h-l1">THE SITE<br>NEVER KNEW<br>YOUR <span class="acc">PASSWORD.</span></div>
+    <div class="hand" id="h-l2">(if it was built right)</div>
+  </div>
+  <div class="hand" id="h-q">So what does it store?</div>
+
+  <div class="wipe" id="hook-wipe" data-layout-ignore></div>
+  <svg class="eraser" id="hook-eraser" viewBox="0 0 230 1220" data-layout-ignore>
+    <rect x="40" y="0" width="150" height="1220" rx="18" fill="#2B2F36"/>
+    <rect x="40" y="0" width="34" height="1220" rx="10" fill="#5A4636"/>
+    <rect x="58" y="40" width="10" height="1140" fill="#7B6450"/>
+  </svg>
+</div>
+<script>
+
+const tl = gsap.timeline({ paused: true });
+const write = (sel, t, d) => tl.fromTo(sel, { clipPath: "inset(-20% 103% -20% -2%)" }, { clipPath: "inset(-20% -4% -20% -2%)", duration: d, ease: "none" }, t);
+const draw = (sel, t, d) => { tl.fromTo(sel, { opacity: 0 }, { opacity: 1, duration: 0.01 }, t); tl.fromTo(sel, { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: d, ease: "power2.inOut" }, t); };
+const slap = (sel, t, rot) => { tl.fromTo(sel, { opacity: 0 }, { opacity: 1, duration: 0.06 }, t); tl.fromTo(sel, { scale: 1.14, rotation: rot + 3 }, { scale: 1, rotation: rot, duration: 0.42, ease: "back.out(1.7)" }, t); };
+const out = (sel, t) => tl.to(sel, { opacity: 0, duration: 0.14, ease: "power2.in" }, t);
+
+tl.set("#h-under", { strokeDashoffset: 0 }, 0);
+write("#h-l2", 1.18, 0.5);
+write("#h-q", 2.08, 0.6);
+tl.set("#h-l2", { clipPath: "inset(-20% 103% -20% -2%)" }, 0);
+tl.set("#h-q", { clipPath: "inset(-20% 103% -20% -2%)" }, 0);
+
+tl.fromTo("#hook-wipe", { clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0% 0 0)", duration: 0.46, ease: "power2.inOut" }, 2.58);
+tl.fromTo("#hook-eraser", { x: -260, opacity: 1 }, { x: 1120, duration: 0.46, ease: "power2.inOut" }, 2.58);
+tl.set("#hook-eraser", { opacity: 0 }, 3.05);
+tl.set("#hook-wipe", { clipPath: "inset(0 100% 0 0)" }, 0);
+tl.set("#hook-eraser", { x: -260 }, 0);
+window.__timelines["hook"] = tl;
+</script>
+</template>
