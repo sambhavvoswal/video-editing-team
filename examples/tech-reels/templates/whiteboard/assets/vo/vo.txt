@@ -1,0 +1,7 @@
+A good website never knows your password. So what does it store?
+A hash. Hunter two goes in, a fixed scramble comes out. Same input, same output, and there's no way back.
+But everyone using hunter two gets the same hash. Attackers precompute giant lookup tables. Rainbow tables.
+Fix one: a salt. Random bytes, unique per user, stored right next to the hash. Same password, different hashes. The tables are useless.
+Fix two: make it slow. One gaming GPU tries a hundred and sixty four billion MD5 hashes a second. Bcrypt, at a low cost setting? A hundred and eighty four thousand.
+Who uses this today? OWASP's first pick is Argon two I D, which makes every guess burn memory too.
+Never store passwords. Store salted, slow hashes. Follow for daily deep dives.

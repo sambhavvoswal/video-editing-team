@@ -1,0 +1,77 @@
+<template>
+<style>@font-face{font-family:"Kalam";src:url("assets/fonts/Kalam-Bold.ttf");font-weight:700;}
+#root{position:absolute;inset:0;font-family:"Kalam",cursive;color:#1C2330;}
+.hand{position:absolute;font-family:"Kalam",cursive;font-weight:700;line-height:1.15;white-space:nowrap;}
+.blk{position:absolute;font-family:"Archivo Black",sans-serif;line-height:1.02;letter-spacing:-0.01em;}
+.red{color:#D23A2E;}
+.acc{color:#1F5FD1;}
+.sticky{position:absolute;background:#FFD84D;box-shadow:0 10px 18px rgba(28,35,48,.18),0 1px 0 rgba(28,35,48,.08);}
+.wipe{position:absolute;left:0;right:0;top:150px;height:1440px;background:#F3F4F1;}
+.eraser{position:absolute;top:150px;left:0;width:230px;height:1220px;}
+svg.ink{position:absolute;left:0;top:0;overflow:visible;}
+#v-head{left:70px;top:196px;font-size:66px;}
+#v-note{left:70px;top:300px;font-size:32px;opacity:.65;}
+#v-l1{left:70px;top:410px;font-size:54px;}
+#v-n1{left:70px;top:590px;font-size:92px;}
+#v-l2{left:70px;top:770px;font-size:54px;}
+#v-arrow{left:120px;top:858px;font-size:40px;}
+#v-n2{left:70px;top:950px;font-size:92px;}
+#v-x{left:70px;top:1095px;font-size:42px;}</style>
+<div id="root" data-composition-id="trace" data-width="1080" data-height="1920">
+<div class="hand" id="v-head">Fix ②: make it slow</div>
+  <div class="hand" id="v-note">guesses per second · 1× RTX 4090 · hashcat 6.2.6</div>
+  <div class="hand" id="v-l1">MD5 (fast hash)</div>
+  <div class="blk" id="v-n1">164 billion/s</div>
+  <div class="hand" id="v-l2">bcrypt (cost 5)</div>
+  <div class="hand acc" id="v-arrow">← that dot is the bar</div>
+  <div class="blk acc" id="v-n2">184 thousand/s</div>
+  <div class="hand" id="v-x">≈ 890,000× fewer guesses</div>
+  <svg class="ink" width="1080" height="1920" data-layout-ignore>
+    <defs><pattern id="vh" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="5" height="14" fill="#1C2330" fill-opacity=".55"/></pattern></defs>
+    <rect id="v-b1" x="70" y="490" width="870" height="76" rx="8" pathLength="1" stroke-dasharray="1" stroke="#1C2330" stroke-width="5" fill="url(#vh)" fill-opacity="0"/>
+    <rect id="v-b2" x="70" y="852" width="10" height="64" rx="4" fill="#1F5FD1" opacity="0"/>
+  </svg>
+
+  <div class="wipe" id="trace-wipe" data-layout-ignore></div>
+  <svg class="eraser" id="trace-eraser" viewBox="0 0 230 1220" data-layout-ignore>
+    <rect x="40" y="0" width="150" height="1220" rx="18" fill="#2B2F36"/>
+    <rect x="40" y="0" width="34" height="1220" rx="10" fill="#5A4636"/>
+    <rect x="58" y="40" width="10" height="1140" fill="#7B6450"/>
+  </svg>
+</div>
+<script>
+
+const tl = gsap.timeline({ paused: true });
+const write = (sel, t, d) => tl.fromTo(sel, { clipPath: "inset(-20% 103% -20% -2%)" }, { clipPath: "inset(-20% -4% -20% -2%)", duration: d, ease: "none" }, t);
+const draw = (sel, t, d) => { tl.fromTo(sel, { opacity: 0 }, { opacity: 1, duration: 0.01 }, t); tl.fromTo(sel, { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: d, ease: "power2.inOut" }, t); };
+const slap = (sel, t, rot) => { tl.fromTo(sel, { opacity: 0 }, { opacity: 1, duration: 0.06 }, t); tl.fromTo(sel, { scale: 1.14, rotation: rot + 3 }, { scale: 1, rotation: rot, duration: 0.42, ease: "back.out(1.7)" }, t); };
+const out = (sel, t) => tl.to(sel, { opacity: 0, duration: 0.14, ease: "power2.in" }, t);
+
+write("#v-head", 0.05, 0.6);
+write("#v-note", 2.52, 0.6);
+write("#v-l1", 3.62, 0.35);
+draw("#v-b1", 3.92, 0.6);
+tl.fromTo("#v-b1", { attr: { "fill-opacity": 0 } }, { attr: { "fill-opacity": 1 }, duration: 0.25 }, 4.52);
+write("#v-n1", 4.12, 0.5);
+write("#v-l2", 7.64, 0.4);
+tl.fromTo("#v-b2", { opacity: 0 }, { opacity: 1, duration: 0.05 }, 7.99);
+write("#v-arrow", 8.09, 0.4);
+write("#v-n2", 9.72, 0.5);
+write("#v-x", 8.74, 0.5);
+tl.set("#v-head", { clipPath: "inset(-20% 103% -20% -2%)" }, 0);
+tl.set("#v-note", { clipPath: "inset(-20% 103% -20% -2%)" }, 0);
+tl.set("#v-l1", { clipPath: "inset(-20% 103% -20% -2%)" }, 0);
+tl.set("#v-n1", { clipPath: "inset(-20% 103% -20% -2%)" }, 0);
+tl.set("#v-l2", { clipPath: "inset(-20% 103% -20% -2%)" }, 0);
+tl.set("#v-arrow", { clipPath: "inset(-20% 103% -20% -2%)" }, 0);
+tl.set("#v-n2", { clipPath: "inset(-20% 103% -20% -2%)" }, 0);
+tl.set("#v-x", { clipPath: "inset(-20% 103% -20% -2%)" }, 0);
+
+tl.fromTo("#trace-wipe", { clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0% 0 0)", duration: 0.46, ease: "power2.inOut" }, 10.78);
+tl.fromTo("#trace-eraser", { x: -260, opacity: 1 }, { x: 1120, duration: 0.46, ease: "power2.inOut" }, 10.78);
+tl.set("#trace-eraser", { opacity: 0 }, 11.25);
+tl.set("#trace-wipe", { clipPath: "inset(0 100% 0 0)" }, 0);
+tl.set("#trace-eraser", { x: -260 }, 0);
+window.__timelines["trace"] = tl;
+</script>
+</template>
