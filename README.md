@@ -25,21 +25,21 @@ lists every skill and script.
 Split screen, a floating face window, UI zooms and an explainer scene, all timed to the voice.
 *The creator's face is blurred for privacy reasons; the reel was edited with it visible.*
 
-<!-- VIDEO: drag claude-update_EP02_advisor_faceblur_github.mp4 into this file on github.com and paste the link it gives on the next line -->
+https://github.com/user-attachments/assets/45dcbb1a-9476-48e7-8f0d-cf038ce22db6
 
 [Download the file](https://github.com/sambhavvoswal/video-editing-team/releases/download/showcase-v1/claude-update_EP02_advisor_faceblur.mp4)
 
 ### Whiteboard explainer: faceless, AI voice
 Marker strokes draw on, sticky notes slap on and scenes change with an eraser wipe, each on a spoken word.
 
-<!-- VIDEO: drag tech-reels_whiteboard_DD001.mp4 into this file on github.com and paste the link it gives on the next line -->
+https://github.com/user-attachments/assets/f31ba826-bb28-4ec7-beae-88829a9393cc
 
 [Download the file](https://github.com/sambhavvoswal/video-editing-team/releases/download/showcase-v1/tech-reels_whiteboard_DD001.mp4)
 
 ### Repo spotlight: faceless, GitHub-style screen
 A whole reel generated from one content file: repo card, how it works, the install commands, honest notes.
 
-<!-- VIDEO: drag tech-reels_github-look_ROTD001.mp4 into this file on github.com and paste the link it gives on the next line -->
+https://github.com/user-attachments/assets/12f0b2dd-811e-48be-b38a-cb0d9400c349
 
 [Download the file](https://github.com/sambhavvoswal/video-editing-team/releases/download/showcase-v1/tech-reels_github-look_ROTD001.mp4)
 
