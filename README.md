@@ -21,27 +21,23 @@ lists every skill and script.
 
 ## Three reels it made
 
-### AI feature update: talking head + screen recording
-Split screen, a floating face window, UI zooms and an explainer scene, all timed to the voice.
-*The creator's face is blurred for privacy reasons; the reel was edited with it visible.*
-
-https://github.com/user-attachments/assets/45dcbb1a-9476-48e7-8f0d-cf038ce22db6
-
-[Download the file](https://github.com/sambhavvoswal/video-editing-team/releases/download/showcase-v1/claude-update_EP02_advisor_faceblur.mp4)
-
-### Whiteboard explainer: faceless, AI voice
-Marker strokes draw on, sticky notes slap on and scenes change with an eraser wipe, each on a spoken word.
-
-https://github.com/user-attachments/assets/f31ba826-bb28-4ec7-beae-88829a9393cc
-
-[Download the file](https://github.com/sambhavvoswal/video-editing-team/releases/download/showcase-v1/tech-reels_whiteboard_DD001.mp4)
-
-### Repo spotlight: faceless, GitHub-style screen
-A whole reel generated from one content file: repo card, how it works, the install commands, honest notes.
-
-https://github.com/user-attachments/assets/12f0b2dd-811e-48be-b38a-cb0d9400c349
-
-[Download the file](https://github.com/sambhavvoswal/video-editing-team/releases/download/showcase-v1/tech-reels_github-look_ROTD001.mp4)
+<table>
+<tr>
+<th width="33%">AI feature update</th>
+<th width="33%">Whiteboard explainer</th>
+<th width="33%">Repo spotlight</th>
+</tr>
+<tr>
+<td><video src="https://github.com/user-attachments/assets/45dcbb1a-9476-48e7-8f0d-cf038ce22db6" controls></video></td>
+<td><video src="https://github.com/user-attachments/assets/f31ba826-bb28-4ec7-beae-88829a9393cc" controls></video></td>
+<td><video src="https://github.com/user-attachments/assets/12f0b2dd-811e-48be-b38a-cb0d9400c349" controls></video></td>
+</tr>
+<tr>
+<td>Talking head + screen recording: split screen, floating face, UI zooms, all timed to the voice. <i>Face blurred for privacy.</i></td>
+<td>Faceless, AI voice: marker strokes, sticky notes and eraser wipes, each on a spoken word.</td>
+<td>Faceless, GitHub-style screen: a whole reel generated from one content file.</td>
+</tr>
+</table>
 
 ## One base, customised for each series
 
